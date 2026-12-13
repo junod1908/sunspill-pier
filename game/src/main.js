@@ -8,6 +8,7 @@ import { createGame, stageShot, rollSpecies, rollCatch, say, phaseOf } from './s
 import { drawGame } from './render.js';
 import { createInput } from './input.js';
 import { createAudio } from './audio.js';
+import { personalityFor } from './species.js';
 import { createJuice, updateJuice, feedback, spawnParticles, addPop, squashFisher, clamp, lerp } from './juice.js';
 
 const canvas = document.getElementById('game');
@@ -109,7 +110,7 @@ function strikeHook() {
     x: state.bobber.x,
     y: WORLD.waterY - 30,
   };
-  say(state, `${pending.species.name} hooked! Reel in the green!`);
+  say(state, `${pending.species.name} hooked — ${personalityFor(pending.species).hint}!`);
   squashFisher(juice, -0.9);
   spawnParticles(juice, state.bobber.x, WORLD.waterY, 16, state.rng);
   audio.strike();
@@ -167,6 +168,7 @@ function landCatch() {
 function updateTensionFight(dt) {
   const h = state.hooked;
   if (!h) return;
+  const pers = personalityFor(h.species); // each species fights its own way
   state.energy = Math.max(0, state.energy - dt * (held ? 1.5 : 0.5));
 
   // surge cycle: telegraphed warning, then the fish lunges
@@ -175,21 +177,21 @@ function updateTensionFight(dt) {
   } else if (h.surgeWarn > 0) {
     h.surgeWarn -= dt;
     if (h.surgeWarn <= 0) {
-      h.surge = 0.85;
-      h.surgeTimer = (2.1 + state.rng() * 1.9) / h.species.fight;
+      h.surge = pers.surge;
+      h.surgeTimer = (pers.interval + state.rng() * 1.4) / h.species.fight;
       spawnParticles(juice, h.x, WORLD.waterY, 12, state.rng);
     }
   } else {
     h.surgeTimer -= dt;
     if (h.surgeTimer <= 0) {
-      h.surgeWarn = 0.72;
+      h.surgeWarn = pers.warn;
       audio.surgeWarn();
     }
   }
 
   const tensionRise = (0.52 - state.rodLevel * 0.06 - state.lineLevel * 0.05) * h.species.fight;
   if (held) {
-    h.tension += tensionRise * dt * (h.surge > 0 ? 2.1 : 1);
+    h.tension += tensionRise * dt * (h.surge > 0 ? pers.surgeMult : 1);
     const inGreen = h.tension >= 0.16 && h.tension <= 0.74;
     if (inGreen) {
       h.distance -= dt * (0.13 + state.rodLevel * 0.02) * (h.stamina < 0.35 ? 1.5 : 1);
@@ -200,7 +202,7 @@ function updateTensionFight(dt) {
     state.reelTickTimer -= dt;
     if (state.reelTickTimer <= 0) { state.reelTickTimer = 0.09; audio.reelTick(); }
   } else {
-    h.tension -= dt * 0.55;
+    h.tension -= dt * (0.55 + pers.slackDrift); // zigzag fish shake slack loose
     h.distance += dt * (h.surge > 0 ? 0.075 : 0.028);
     if (h.tension > 0.16 && h.tension < 0.74) h.stamina -= dt * 0.05;
   }
@@ -218,8 +220,12 @@ function updateTensionFight(dt) {
 
   // fish position: distance maps pier->cast point, leaping as it thrashes
   const farX = state.castTargetX || 800;
-  h.x = lerp(428, farX, h.distance);
-  const leap = Math.abs(Math.sin(state.time * 3.4)) * (h.surge > 0 ? 96 : 58);
+  let fx = lerp(428, farX, h.distance);
+  if (h.species.id === 'moon-eel') fx += Math.sin(state.time * 6.5) * 34; // zigzag
+  if (h.species.id === 'reed-pike' && h.surge > 0) fx += 46; // sudden lunge away
+  if (h.species.id === 'coral-trout') fx += Math.sin(state.time * 2.6) * 22; // rolling run
+  h.x = fx;
+  const leap = Math.abs(Math.sin(state.time * 3.4)) * pers.jump * (h.surge > 0 ? 1.25 : 0.72);
   h.y = WORLD.waterY - 14 - leap;
 
   if (h.distance <= 0.03 || h.stamina <= 0) landCatch();
@@ -281,8 +287,8 @@ function handleKey(key) {
     say(state, `Screen shake: ${Math.round(juice.shakeStrength * 100)}% (V)`);
     return;
   }
+  if (key === 'r' && !state.shotMode) { restartDay(); return; } // even while paused
   if (state.paused || state.shotMode) return;
-  if (key === 'r') { restartDay(); return; }
   if (state.mode === 'shop') {
     if (key === 'b' || key === 'escape') state.mode = 'idle';
     else {
@@ -301,14 +307,17 @@ function handleKey(key) {
 
 function handleClick(x, y) {
   audio.unlock();
+  if (state.paused || state.shotMode) return false;
   for (const btn of state.uiButtons) {
     if (x >= btn.x && x <= btn.x + btn.w && y >= btn.y && y <= btn.y + btn.h) {
       const [kind, id] = btn.action.split(':');
-      if (kind === 'spot') { state.spotId = id; say(state, `${spotById(id).name} selected.`); }
-      else if (kind === 'bait') { state.baitId = id; say(state, `${baitById(id).name} selected.`); }
-      else if (kind === 'shop') { if (state.mode === 'idle' || state.mode === 'caught') state.mode = 'shop'; }
-      else if (kind === 'buy') buyItem(id);
-      else if (kind === 'restart') restartDay();
+      const canPick = state.mode === 'idle' || state.mode === 'caught';
+      if (kind === 'spot' && canPick) { state.spotId = id; say(state, `${spotById(id).name} selected.`); }
+      else if (kind === 'bait' && canPick) { state.baitId = id; say(state, `${baitById(id).name} selected.`); }
+      else if (kind === 'shop' && canPick) state.mode = 'shop';
+      else if (kind === 'buy' && state.mode === 'shop') buyItem(id);
+      else if (kind === 'restart' && state.mode === 'dayEnd') restartDay();
+      else return false; // wrong mode: let the click reel / strike instead
       return true;
     }
   }

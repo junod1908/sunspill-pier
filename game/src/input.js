@@ -34,5 +34,7 @@ export function createInput(canvas, handlers) {
     if (!handlers.click(pos.x, pos.y)) handlers.press();
   });
   window.addEventListener('pointerup', () => handlers.release());
+  window.addEventListener('pointercancel', () => handlers.release()); // cancelled touch must not stick held
+  window.addEventListener('blur', () => handlers.release());
   canvas.addEventListener('touchstart', (event) => event.preventDefault(), { passive: false });
 }

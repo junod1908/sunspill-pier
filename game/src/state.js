@@ -76,7 +76,7 @@ export function seedShadows(state) {
       y: WORLD.waterY + 46 + state.rng() * 150,
       dir: state.rng() < 0.5 ? -1 : 1,
       speed: 14 + state.rng() * 26,
-      len: 52 + state.rng() * 46,
+      len: 42 + state.rng() * 34,
       wiggle: state.rng() * 6.28,
     });
   }
@@ -135,23 +135,27 @@ export function stageShot(state, shot) {
     state.mode = 'fight';
     state.hooked = {
       species: koi, weightKg: 4.4, value: 114,
-      stamina: 0.55, distance: 0.42, tension: 0.6,
-      surge: 0, surgeWarn: 0, slackTimer: 0, leap: 0.72, x: 742, y: WORLD.waterY - 64,
+      stamina: 0.55, distance: 0.3, tension: 0.62,
+      surge: 0, surgeWarn: 0.8, slackTimer: 0, leap: 0.72, x: 648, y: WORLD.waterY - 88,
     };
-    say(state, 'Sunspill Koi on the line!', 99);
-  } else if (shot === 'cast') {
-    state.time = WORLD.daySeconds * 0.1; // Morning
+  } else if (shot === 'bite') {
+    state.time = WORLD.daySeconds * 0.6; // Golden Hour
     state.coins = 44;
     state.energy = 88;
     state.spotId = 'deep';
     state.baitId = 'glow';
     state.wind = 0.75;
     state.windTarget = 0.75;
-    state.mode = 'charging';
-    state.charge = 0.68;
     addLog('sun-perch', 0.6, 8);
     addLog('silver-dace', 0.4, 6);
-    say(state, 'Wind gust pushing right — aim short!', 99);
+    // The real bite state: bobber dragged under, the hooked species
+    // (rolled from spot x phase x bait) visible lunging at the bait.
+    state.mode = 'bite';
+    state.biteTimer = 0.9;
+    state.castTargetX = 852;
+    state.bobber = { x: 852, y: WORLD.waterY, landed: true };
+    state.pendingCatch = { species: speciesById('lantern-bass'), weightKg: 2.8, value: 50 };
+    say(state, 'Deep Buoy + Glow — something big!', 99);
   } else if (shot === 'catch') {
     state.time = WORLD.daySeconds * 0.55; // Golden Hour
     state.coins = 128;
@@ -170,9 +174,9 @@ export function stageShot(state, shot) {
     state.caughtTimer = 99;
     say(state, 'Coral Trout landed!', 99);
   } else if (shot === 'shop') {
-    state.time = WORLD.daySeconds * 0.8; // Dusk
+    state.time = WORLD.daySeconds * 0.68; // Golden Hour (bright)
     state.coins = 141;
-    state.energy = 38;
+    state.energy = 52;
     state.spotId = 'deep';
     state.baitId = 'glow';
     state.baitStock = { worm: 3, shrimp: 1, glow: 1 };
@@ -182,7 +186,7 @@ export function stageShot(state, shot) {
     addLog('lantern-bass', 2.8, 50);
     addLog('moon-eel', 1.7, 41);
     state.mode = 'shop';
-    say(state, 'Dusk is coming — stock up for the Koi!', 99);
+    say(state, 'Golden hour — stock up before dusk!', 99);
   }
   return state;
 }

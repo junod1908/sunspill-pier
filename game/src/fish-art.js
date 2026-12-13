@@ -38,10 +38,13 @@ export function drawFish(ctx, species, x, y, len, dir, wiggle, silhouette) {
   ctx.scale(dir || 1, 1);
   ctx.rotate(Math.sin(wiggle || 0) * 0.06);
 
-  const body = silhouette ? 'rgba(6,52,74,0.55)' : species.body;
-  const belly = silhouette ? 'rgba(6,52,74,0.55)' : species.belly;
-  const fin = silhouette ? 'rgba(6,52,74,0.5)' : species.fin;
-  const stripe = silhouette ? 'rgba(6,52,74,0.4)' : species.stripe;
+  // Underwater shadows keep their species colours + markings (dimmed by
+  // the water), so a pike shadow never reads as a generic dark blob.
+  if (silhouette) ctx.globalAlpha = 0.48;
+  const body = species.body;
+  const belly = species.belly;
+  const fin = species.fin;
+  const stripe = species.stripe;
 
   // tail fin (behind body), beating with wiggle
   const tailSwing = Math.sin((wiggle || 0) * 2.2) * len * 0.07;
@@ -106,14 +109,14 @@ export function drawFish(ctx, species, x, y, len, dir, wiggle, silhouette) {
     }
   } else if (species.shape === 'round') {
     for (let i = 0; i < 3; i++) {
-      ctx.globalAlpha = silhouette ? 0.4 : 0.75;
+      ctx.globalAlpha = silhouette ? 0.85 : 0.75;
       ctx.beginPath();
       ctx.ellipse(len * (-0.24 + i * 0.22), 0, len * 0.055, H * 0.78, 0.12, 0, Math.PI * 2);
       ctx.fill();
     }
-    ctx.globalAlpha = 1;
+    ctx.globalAlpha = silhouette ? 0.48 : 1;
   } else if (species.id === 'coral-trout' || species.id === 'lantern-bass') {
-    ctx.globalAlpha = silhouette ? 0.4 : 0.8;
+    ctx.globalAlpha = silhouette ? 0.9 : 0.8;
     for (let i = 0; i < 9; i++) {
       const sx = -len * 0.36 + (i % 5) * len * 0.17;
       const sy = (i < 5 ? -1 : 1) * H * 0.3 + Math.sin(i * 2.4) * H * 0.12;
@@ -121,19 +124,19 @@ export function drawFish(ctx, species, x, y, len, dir, wiggle, silhouette) {
       ctx.arc(sx, sy, len * 0.035, 0, Math.PI * 2);
       ctx.fill();
     }
-    ctx.globalAlpha = 1;
+    ctx.globalAlpha = silhouette ? 0.48 : 1;
   } else if (species.id === 'reed-pike') {
-    ctx.globalAlpha = silhouette ? 0.4 : 0.85;
+    ctx.globalAlpha = silhouette ? 0.95 : 0.85;
     ctx.fillRect(-len * 0.48, -H * 0.1, len * 0.92, H * 0.2);
-    ctx.globalAlpha = 1;
+    ctx.globalAlpha = silhouette ? 0.48 : 1;
   } else if (species.id === 'moon-eel') {
-    ctx.globalAlpha = silhouette ? 0.4 : 0.9;
+    ctx.globalAlpha = silhouette ? 0.95 : 0.9;
     for (let i = 0; i < 5; i++) {
       ctx.beginPath();
       ctx.arc(-len * 0.34 + i * len * 0.18, Math.sin(i * 1.7) * H * 0.22, len * 0.04, 0, Math.PI * 2);
       ctx.fill();
     }
-    ctx.globalAlpha = 1;
+    ctx.globalAlpha = silhouette ? 0.48 : 1;
   }
   ctx.restore();
 
