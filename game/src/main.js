@@ -66,9 +66,14 @@ function landBobber() {
   state.castAccuracy = clamp(1 - offBy / 260, 0, 1);
   state.bobber = { x: state.castTargetX, y: WORLD.waterY, landed: true };
   state.mode = 'waiting';
-  // Better spot + right bait + lively phase = faster bite.
-  const phaseBoost = { morning: 0.85, noon: 1.15, golden: 0.8, dusk: 0.9 }[phaseOf(state).id];
-  state.waitTimer = (2.4 + state.rng() * 3.4) * phaseBoost * (1.5 - state.castAccuracy * 0.7);
+  // Better spot + right bait + lively phase = faster bite. A lit Pier
+  // Lantern pulls golden-hour and dusk fish in sooner (Lv1 -18%, Lv2 -36%).
+  const phaseId = phaseOf(state).id;
+  const phaseBoost = { morning: 0.85, noon: 1.15, golden: 0.8, dusk: 0.9 }[phaseId];
+  const lanternMult = (phaseId === 'golden' || phaseId === 'dusk')
+    ? 1 - 0.18 * state.lanternLevel : 1;
+  state.waitTimer = (2.4 + state.rng() * 3.4) * phaseBoost * (1.5 - state.castAccuracy * 0.7) * lanternMult;
+  state.lastBiteWait = { phase: phaseId, lanternLevel: state.lanternLevel, lanternMult, waitTimer: state.waitTimer };
   state.nibbled = false;
   spawnParticles(juice, state.castTargetX, WORLD.waterY, 14, state.rng);
   feedback(juice, 'small', state.castTargetX, WORLD.waterY, state.rng);
@@ -161,7 +166,9 @@ function landCatch() {
   audio.catchFanfare(h.species.legendary);
   audio.coin();
   if (state.goalKoiCaught && state.dayWorth >= WORLD.goalCoins) {
-    say(state, 'GOAL COMPLETE! Keep fishing for a bigger day.', 4);
+    say(state, 'GOAL COMPLETE! Keep fishing for a bigger day.', 5);
+  } else if (state.dayWorth >= WORLD.goalCoins) {
+    say(state, 'GOAL MET! Now find the Sunspill Koi at dusk!', 5);
   }
 }
 
@@ -234,7 +241,8 @@ function updateTensionFight(dt) {
 function buyItem(itemId) {
   const item = SHOP_ITEMS.find((i) => i.id === itemId);
   if (!item) return;
-  if ((itemId === 'buy-rod' && state.rodLevel >= 2) || (itemId === 'buy-line' && state.lineLevel >= 2)) {
+  if ((itemId === 'buy-rod' && state.rodLevel >= 2) || (itemId === 'buy-line' && state.lineLevel >= 2)
+    || (itemId === 'buy-lantern' && state.lanternLevel >= 2)) {
     say(state, 'Already maxed out.'); audio.denied(); return;
   }
   if (state.coins < item.price) {
@@ -247,7 +255,10 @@ function buyItem(itemId) {
   if (itemId === 'buy-coffee') state.energy = Math.min(100, state.energy + 40);
   if (itemId === 'buy-rod') state.rodLevel += 1;
   if (itemId === 'buy-line') state.lineLevel += 1;
-  say(state, `Bought ${item.name}.`);
+  if (itemId === 'buy-lantern') state.lanternLevel += 1;
+  say(state, itemId === 'buy-lantern'
+    ? `Pier Lantern Lv${state.lanternLevel} lit — golden & dusk fish bite faster!`
+    : `Bought ${item.name}.`);
   addPop(juice, 512, 150, item.name, '#2f6b3a');
   audio.buy();
 }
@@ -404,7 +415,8 @@ function step(dt) {
 
 let last = performance.now();
 function frame(now) {
-  const realDt = Math.min(0.05, (now - last) / 1000);
+  // clamp both ways: a first-frame rAF timestamp can precede module load
+  const realDt = Math.max(0, Math.min(0.05, (now - last) / 1000));
   last = now;
   const timeScale = updateJuice(juice, realDt);
   step(realDt * timeScale);
@@ -432,17 +444,35 @@ if (params.get('autotest')) {
       step(1 / 60);
     }
   };
+  const fishOnce = () => {
+    if (state.mode === 'caught') press();
+    press(); run(0.72);
+    const chargeLog = `charging:${state.mode}:${state.charge.toFixed(2)}`;
+    release(); run(1.0);
+    const castLog = `afterCast:${state.mode}`;
+    for (let i = 0; i < 40 && state.mode === 'waiting'; i++) run(0.25);
+    const biteLog = `bite:${state.mode}`;
+    let fightLog = 'fight:none';
+    if (state.mode === 'bite') { press(); fightLog = `fight:${state.mode}:${state.hooked.species.name}`; }
+    for (let i = 0; i < 120 && state.mode === 'fight'; i++) run(0.25, true);
+    run(0.1);
+    return [chargeLog, castLog, biteLog, fightLog];
+  };
   log.push(`start:${state.mode}`);
-  press(); run(0.72); log.push(`charging:${state.mode}:${state.charge.toFixed(2)}`);
-  release(); run(1.0); log.push(`afterCast:${state.mode}`);
-  for (let i = 0; i < 40 && state.mode === 'waiting'; i++) run(0.25);
-  log.push(`bite:${state.mode}`);
-  if (state.mode === 'bite') { press(); log.push(`fight:${state.mode}:${state.hooked.species.name}`); }
-  run(30, true);
+  log.push(...fishOnce());
   log.push(`end:${state.mode}:catches=${state.catches}:coins=${state.coins}:worth=${state.dayWorth}`);
+  // keep fishing (real catches, real coins) until the lantern is affordable
+  for (let tries = 0; state.coins < 55 && tries < 5 && state.mode !== 'dayEnd'; tries++) {
+    fishOnce();
+    log.push(`extraCatch:catches=${state.catches}:coins=${state.coins}`);
+  }
   handleKey('b'); log.push(`shop:${state.mode}`);
   handleKey('1'); log.push(`buyWorm:stock=${state.baitStock.worm}:coins=${state.coins}`);
+  handleKey('7'); log.push(`buyLantern:lv=${state.lanternLevel}:coins=${state.coins}`);
   handleKey('b'); log.push(`closeShop:${state.mode}`);
+  handleKey('p'); log.push(`paused:${state.paused}`);
+  handleKey('p'); log.push(`resumed:${!state.paused}`);
+  handleKey('r'); log.push(`restart:${state.mode}:worth=${state.dayWorth}:lantern=${state.lanternLevel}`);
   const el = document.getElementById('autotest');
   el.hidden = false;
   el.textContent = `AUTOTEST ${log.join(' | ')}`;

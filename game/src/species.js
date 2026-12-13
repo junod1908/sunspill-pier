@@ -45,12 +45,20 @@ export function personalityFor(species) {
   return FIGHT_PERSONALITIES[species.id] || FIGHT_PERSONALITIES['sun-perch'];
 }
 
+// Species a lit Pier Lantern calls in during golden hour and dusk.
+export const LANTERN_SPECIES = ['lantern-bass', 'moon-eel', 'sunspill-koi'];
+export function lanternAffinity(speciesId, phaseId, lanternLevel) {
+  if (!lanternLevel || (phaseId !== 'golden' && phaseId !== 'dusk')) return 1;
+  return LANTERN_SPECIES.includes(speciesId) ? 1 + 0.35 * lanternLevel : 1;
+}
+
 // Affinity, made readable: the species this spot + phase + bait favours
-// most right now (same multipliers the bite roll uses).
-export function likelySpecies(spotId, phaseId, baitId) {
+// most right now (same multipliers the bite roll uses, lantern included).
+export function likelySpecies(spotId, phaseId, baitId, lanternLevel) {
   let best = SPECIES[0], bestW = -1;
   for (const s of SPECIES) {
-    const w = (s.spots[spotId] || 0.01) * (s.phases[phaseId] || 0.01) * (s.baits[baitId] || 0.01);
+    const w = (s.spots[spotId] || 0.01) * (s.phases[phaseId] || 0.01) * (s.baits[baitId] || 0.01)
+      * lanternAffinity(s.id, phaseId, lanternLevel || 0);
     if (w > bestW) { bestW = w; best = s; }
   }
   return best;

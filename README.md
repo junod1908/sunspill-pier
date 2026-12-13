@@ -27,13 +27,20 @@ before the sun goes down.
   snaps the line; too much slack shakes the hook loose. The bottom bar reads
   the water for you: *Likely here now* names the species your spot + bait +
   light favours.
-- The day moves Morning → Noon → Golden Hour → Dusk, and species follow the
-  light: perch at noon, pike at dawn, moon eels and the Sunspill Koi at dusk
-  (deep water + glow lure is your best shot at the legend).
+- The day moves Morning → Midday → Golden Hour → Dusk, each with its own
+  sky, water and light, and species follow it: pike hunt the reeds in the
+  morning, perch and carp feed at midday, moon eels and the Sunspill Koi
+  rise at dusk (deep water + glow lure is your best shot at the legend).
+  The phase chip in the top bar always names the current light. Reach 180
+  coins of day worth and the catch log stamps **★ GOAL MET!** — then only
+  the Koi is left.
 - Casting and fighting drain **energy**. Pier Coffee restores it — but the
   clock keeps running while you shop.
-- Spend coins on bait, coffee, a better rod (longer casts, gentler tension)
-  and stronger line (slower tension spikes).
+- Spend coins on bait, coffee, a better rod (longer casts, gentler tension),
+  stronger line (slower tension spikes) and a **Pier Lantern**: once lit,
+  golden-hour and dusk fish bite faster, lantern species (Lantern Bass,
+  Moon Eel, the Koi) favour your water, and the pier lanterns blaze with a
+  ring of light on the surface.
 
 Keys: `1/2/3` spot · `Q/W/E` bait · `B` shop · `P` pause · `M` mute ·
 `V` screen-shake strength · `R` new day.

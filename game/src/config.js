@@ -18,11 +18,13 @@ export const WORLD = {
   goalSpeciesId: 'sunspill-koi',
 };
 
+// Each phase owns a full bright palette (sky, sun, water, hills, HUD chip)
+// so the four parts of the day read as four different moods at a glance.
 export const PHASES = [
-  { id: 'morning', name: 'Morning',     skyTop: '#7fd4ff', skyLow: '#e8fbff', sun: '#fff3a6', water: '#1fb6c9', waterDeep: '#0b7f9e' },
-  { id: 'noon',    name: 'Noon',        skyTop: '#4db8ff', skyLow: '#dff6ff', sun: '#fffbe0', water: '#14a8c4', waterDeep: '#08708f' },
-  { id: 'golden',  name: 'Golden Hour', skyTop: '#ffb35c', skyLow: '#fff0c2', sun: '#ffd23e', water: '#1aa7b8', waterDeep: '#0a6d8c' },
-  { id: 'dusk',    name: 'Dusk',        skyTop: '#7a6fd0', skyLow: '#ffb37a', sun: '#ff9a3e', water: '#17839f', waterDeep: '#075a78' },
+  { id: 'morning', name: 'Morning',     skyTop: '#6fcfff', skyLow: '#eafcff', sun: '#fff3a6', water: '#1fb6c9', waterDeep: '#0b7f9e', hill: '#b5e3c0', hillNear: '#7ed491', tree: '#4da65e', chip: '#bdeaff', chipInk: '#123a5c' },
+  { id: 'noon',    name: 'Midday',      skyTop: '#35a8ff', skyLow: '#dff6ff', sun: '#fffbe0', water: '#12a5c9', waterDeep: '#07708f', hill: '#a8dcb8', hillNear: '#63c873', tree: '#2f9e57', chip: '#ffe93e', chipInk: '#123a5c' },
+  { id: 'golden',  name: 'Golden Hour', skyTop: '#ffa04d', skyLow: '#fff0c2', sun: '#ffd23e', water: '#1aa7b8', waterDeep: '#0a6d8c', hill: '#cfe0a8', hillNear: '#93c46a', tree: '#5d9e4e', chip: '#ffb35c', chipInk: '#123a5c' },
+  { id: 'dusk',    name: 'Dusk',        skyTop: '#8b7fe8', skyLow: '#ffc08a', sun: '#ff9a3e', water: '#1b93ad', waterDeep: '#0a6d8c', hill: '#b9b3e0', hillNear: '#7fae8e', tree: '#3e7d5a', chip: '#7a6fd0', chipInk: '#ffffff' },
 ];
 
 export const SPOTS = [
@@ -45,6 +47,7 @@ export const SHOP_ITEMS = [
   { id: 'buy-coffee', name: 'Pier Coffee',   price: 12,  desc: '+40 energy now' },
   { id: 'buy-rod',    name: 'Rod Upgrade',   price: 60,  desc: 'longer cast, gentler tension' },
   { id: 'buy-line',   name: 'Strong Line',   price: 50,  desc: 'line snaps much later' },
+  { id: 'buy-lantern', name: 'Pier Lantern', price: 45,  desc: 'golden + dusk bites faster' },
 ];
 
 export function spotById(id) { return SPOTS.find((s) => s.id === id); }

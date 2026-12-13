@@ -55,7 +55,7 @@ export function drawGame(ctx, state, juice) {
   drawSkyAndWater(ctx, state, phase);
   drawSpotMarkers(ctx, state);
   drawShadows(ctx, state);
-  drawPierAndFisher(ctx, state, juice);
+  drawPierAndFisher(ctx, state, juice, phase);
   drawLineAndBobber(ctx, state);
   drawParticles(ctx, juice);
   ctx.restore();
@@ -86,10 +86,11 @@ function drawSkyAndWater(ctx, state, phase) {
   ctx.fillStyle = sky;
   ctx.fillRect(-20, 0, W + 40, WORLD.waterY);
 
-  // sun travelling its arc across the day
+  // sun travelling its arc: low at morning, high at midday, sinking
+  // through golden hour to the dusk horizon (asymmetric, like a real day)
   const k = clamp(state.time / WORLD.daySeconds, 0, 1);
   const sunX = 240 + k * 720;
-  const sunY = 300 - Math.sin(k * Math.PI) * 185;
+  const sunY = 150 + Math.pow(Math.abs(k - 0.42) / 0.58, 1.6) * 190;
   ctx.fillStyle = 'rgba(255,255,255,0.55)';
   ctx.beginPath(); ctx.arc(sunX, sunY, 58, 0, Math.PI * 2); ctx.fill();
   ctx.fillStyle = phase.sun;
@@ -108,8 +109,8 @@ function drawSkyAndWater(ctx, state, phase) {
     ctx.fill();
   }
 
-  // layered hills: pale far ridge, then the green near shore
-  ctx.fillStyle = '#a8dcb8';
+  // layered hills: pale far ridge, then the near shore (phase-tinted)
+  ctx.fillStyle = phase.hill;
   ctx.beginPath();
   ctx.moveTo(-20, WORLD.waterY);
   ctx.quadraticCurveTo(340, 216, 700, WORLD.waterY - 52);
@@ -132,14 +133,14 @@ function drawSkyAndWater(ctx, state, phase) {
   ctx.beginPath();
   ctx.moveTo(986, WORLD.waterY - 110); ctx.lineTo(1002, WORLD.waterY - 128);
   ctx.lineTo(1018, WORLD.waterY - 110); ctx.closePath(); ctx.fill();
-  ctx.fillStyle = '#7ecb7e';
+  ctx.fillStyle = phase.hillNear;
   ctx.beginPath();
   ctx.moveTo(-20, WORLD.waterY);
   ctx.quadraticCurveTo(260, 268, 540, WORLD.waterY - 26);
   ctx.quadraticCurveTo(800, 282, 1080, WORLD.waterY - 18);
   ctx.quadraticCurveTo(1220, 300, W + 20, WORLD.waterY);
   ctx.closePath(); ctx.fill();
-  ctx.fillStyle = '#4da65e';
+  ctx.fillStyle = phase.tree;
   for (let i = 0; i < 26; i++) {
     const tx = 330 + i * 38 + Math.sin(i * 7.3) * 8;
     const ty = WORLD.waterY - 24 - Math.abs(Math.sin(i * 2.1)) * 26;
@@ -261,7 +262,7 @@ function drawShadows(ctx, state) {
   }
 }
 
-function drawPierAndFisher(ctx, state, juice) {
+function drawPierAndFisher(ctx, state, juice, phase) {
   // pier planks + posts
   ctx.fillStyle = '#a06a35';
   ctx.fillRect(-10, WORLD.pierDeckY, 330, 22);
@@ -282,15 +283,43 @@ function drawPierAndFisher(ctx, state, juice) {
   ctx.fillStyle = '#bdf3ff';
   ctx.beginPath(); ctx.ellipse(275, WORLD.pierDeckY - 40, 23, 6, 0, 0, Math.PI * 2); ctx.fill();
 
-  // lantern posts + festival bunting strung along the pier
+  // lantern posts + festival bunting strung along the pier. The posts
+  // glow softly at golden hour and strongly at dusk; an owned Pier
+  // Lantern (Lv1/Lv2) makes them blaze and throws a ring of light on
+  // the water — the visual half of its faster-bite effect.
+  const lowLight = phase && (phase.id === 'golden' || phase.id === 'dusk');
+  const owned = state.lanternLevel > 0;
+  if (lowLight && owned) {
+    const ringR = 150 + state.lanternLevel * 46;
+    ctx.fillStyle = 'rgba(255,214,110,0.38)';
+    ctx.beginPath();
+    ctx.ellipse(352, WORLD.waterY + 72, ringR, 40, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(255,230,160,0.85)';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.ellipse(352, WORLD.waterY + 72, ringR * 0.72, 28, 0, 0, Math.PI * 2);
+    ctx.stroke();
+  }
   for (const px of [34, 306]) {
+    if (lowLight) {
+      const glowR = (phase.id === 'dusk' ? 104 : 62) + state.lanternLevel * 36;
+      const glowA = (phase.id === 'dusk' ? 0.58 : 0.34) + state.lanternLevel * 0.14;
+      const glow = ctx.createRadialGradient(px, WORLD.pierDeckY - 151, 4, px, WORLD.pierDeckY - 151, glowR);
+      glow.addColorStop(0, `rgba(255,205,90,${glowA})`);
+      glow.addColorStop(1, 'rgba(255,205,90,0)');
+      ctx.fillStyle = glow;
+      ctx.beginPath(); ctx.arc(px, WORLD.pierDeckY - 151, glowR, 0, Math.PI * 2); ctx.fill();
+    }
     ctx.fillStyle = '#6b4423';
     ctx.fillRect(px - 4, WORLD.pierDeckY - 138, 8, 138);
-    ctx.fillStyle = '#ffd23e';
+    ctx.fillStyle = lowLight && owned ? '#ffe93e' : '#ffd23e';
     rr(ctx, px - 13, WORLD.pierDeckY - 168, 26, 34, 8); ctx.fill();
     ctx.lineWidth = 3; ctx.strokeStyle = INK; ctx.stroke();
     ctx.fillStyle = '#ff8a3d';
-    ctx.beginPath(); ctx.arc(px, WORLD.pierDeckY - 151, 6, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath();
+    ctx.arc(px, WORLD.pierDeckY - 151, lowLight && owned ? 8.5 : 6, 0, Math.PI * 2);
+    ctx.fill();
   }
   const flagCols = ['#ff5d3e', '#ffd23e', '#2ea88a', '#ff9ecb', '#4db8ff'];
   ctx.strokeStyle = 'rgba(18,58,92,0.65)'; ctx.lineWidth = 2.5;
@@ -568,9 +597,10 @@ function drawTopHud(ctx, state, phase) {
   text(ctx, 'SUNSPILL PIER', 20, 30, 34, INK, 'left', 900);
   text(ctx, 'one day · one koi', 22, 62, 17, '#5d7d99', 'left', 800);
 
-  // goal pill (kept clear of the stat blocks)
+  // goal pill (kept clear of the stat blocks); turns green the moment
+  // the coin goal is met, koi or no koi
   const goalText = `GOAL  ${state.dayWorth} / ${WORLD.goalCoins} coins  +  Sunspill Koi`;
-  card(ctx, 318, 6, 404, 42, state.goalKoiCaught && state.dayWorth >= WORLD.goalCoins ? '#b8f2c8' : '#fff3c4');
+  card(ctx, 318, 6, 404, 42, state.dayWorth >= WORLD.goalCoins ? '#b8f2c8' : '#fff3c4');
   text(ctx, goalText, 520, 28, 21, INK, 'center', 900);
   bar(ctx, 332, 56, 376, 13, state.dayWorth / WORLD.goalCoins, '#ffb35c');
 
@@ -582,10 +612,12 @@ function drawTopHud(ctx, state, phase) {
     : state.wind > 0 ? `Wind \u2192 ${Math.round(state.wind * 100)}` : `Wind \u2190 ${Math.round(-state.wind * 100)}`;
   text(ctx, windLabel, 742, 66, 19, Math.abs(state.wind) > 0.55 ? '#c73e54' : '#5d7d99', 'left', 900);
 
-  // phase + day pressure
-  text(ctx, phase.name, 922, 20, 21, '#c73e54', 'left', 900);
-  bar(ctx, 922, 34, 128, 13, state.time / WORLD.daySeconds, '#ff8a3d');
-  text(ctx, 'to dusk', 922, 62, 16, '#5d7d99', 'left', 800);
+  // phase chip (phase-coloured, big enough to read at thumbnail size)
+  // + day pressure bar under it
+  card(ctx, 916, 4, 170, 38, phase.chip);
+  text(ctx, phase.name, 1001, 24, 23, phase.chipInk, 'center', 900);
+  bar(ctx, 922, 50, 128, 12, state.time / WORLD.daySeconds, '#ff8a3d');
+  text(ctx, 'to dusk', 922, 75, 15, '#5d7d99', 'left', 800);
 
   // coins + catches
   text(ctx, `Coins ${state.coins}`, 1262, 22, 26, INK, 'right', 900);
@@ -604,20 +636,34 @@ function drawCatchLog(ctx, state) {
     text(ctx, 'Your first catch', x + 18, y + 140, 18, '#5d7d99', 'left', 700);
     text(ctx, 'lands here.', x + 18, y + 168, 18, '#5d7d99', 'left', 700);
   }
-  const rows = state.log.slice(-7).reverse();
+  // GOAL MET chip: shown from real state the moment day worth reaches
+  // the coin goal (shop shot 200 shows it, cover 119 does not)
+  const goalMet = state.dayWorth >= WORLD.goalCoins;
+  if (goalMet) {
+    card(ctx, x + 16, y + 90, w - 32, 40, '#2ea88a');
+    text(ctx, '★ GOAL MET!', x + w / 2, y + 111, 27, '#ffffff', 'center', 900);
+  }
+  const rows = state.log.slice(-6).reverse();
+  const rowStart = goalMet ? y + 154 : y + 116;
+  const rowStep = goalMet ? 44 : 47;
   rows.forEach((entry, i) => {
-    const ry = y + 114 + i * 48;
+    const ry = rowStart + i * rowStep;
     const sp = speciesById(entry.speciesId);
-    if (sp) drawFish(ctx, sp, x + 38, ry, 44, 1, i * 1.7, false); // species icon
+    if (sp) drawFish(ctx, sp, x + 38, ry, 42, 1, i * 1.7, false); // species icon
     text(ctx, entry.name, x + 70, ry - 9, 18, entry.speciesId === 'sunspill-koi' ? '#c73e54' : INK, 'left', 900);
-    text(ctx, `${entry.weightKg.toFixed(1)} kg`, x + 70, ry + 14, 15, '#5d7d99', 'left', 700);
-    text(ctx, `+${entry.value}c`, x + w - 14, ry + 13, 19, '#2f6b3a', 'right', 900);
+    text(ctx, `${entry.weightKg.toFixed(1)} kg`, x + 70, ry + 13, 15, '#5d7d99', 'left', 700);
+    text(ctx, `+${entry.value}c`, x + w - 14, ry + 12, 19, '#2f6b3a', 'right', 900);
   });
-  const footY = y + h - 58;
+  const footY = y + h - 92;
   ctx.strokeStyle = 'rgba(18,58,92,0.25)';
-  ctx.beginPath(); ctx.moveTo(x + 16, footY - 16); ctx.lineTo(x + w - 16, footY - 16); ctx.stroke();
-  text(ctx, `Rod Lv${state.rodLevel} · Line Lv${state.lineLevel}`, x + 18, footY + 8, 17, INK, 'left', 800);
-  text(ctx, 'B = shop · P pause · M mute', x + 18, footY + 34, 15, '#5d7d99', 'left', 700);
+  ctx.beginPath(); ctx.moveTo(x + 16, footY); ctx.lineTo(x + w - 16, footY); ctx.stroke();
+  text(ctx, `Rod Lv${state.rodLevel} · Line Lv${state.lineLevel}`, x + 18, footY + 22, 17, INK, 'left', 800);
+  ctx.fillStyle = state.lanternLevel > 0 ? '#ffb35c' : '#d8e2ea';
+  ctx.beginPath(); ctx.arc(x + 27, footY + 48, 9, 0, Math.PI * 2); ctx.fill();
+  ctx.lineWidth = 2.5; ctx.strokeStyle = INK; ctx.stroke();
+  text(ctx, `Lantern Lv${state.lanternLevel}${state.lanternLevel > 0 ? ' · lit' : ''}`,
+    x + 44, footY + 49, 17, INK, 'left', 900);
+  text(ctx, 'B shop · P pause · M mute', x + 18, footY + 74, 14, '#5d7d99', 'left', 700);
 }
 
 function drawBottomBar(ctx, state) {
@@ -645,12 +691,12 @@ function drawBottomBar(ctx, state) {
     state.uiButtons.push({ x, y, w, h, action: `bait:${bait.id}` });
   });
   // affinity, readable: who this spot + bait + light favours right now
-  const likely = likelySpecies(state.spotId, phaseOf(state).id, state.baitId);
+  const likely = likelySpecies(state.spotId, phaseOf(state).id, state.baitId, state.lanternLevel);
   text(ctx, `Likely here now: ${likely.name}`, 1120, 622, 17, '#c73e54', 'center', 900);
   const sx = 972, sy = 634, sw = 286, sh = 64;
   card(ctx, sx, sy, sw, sh, '#c24e0a');
   text(ctx, 'SHOP (B)', sx + sw / 2, sy + 24, 22, '#ffffff', 'center', 900);
-  text(ctx, 'bait · coffee · gear', sx + sw / 2, sy + 48, 15, '#ffe9d6', 'center', 800);
+  text(ctx, 'bait · coffee · lantern · gear', sx + sw / 2, sy + 48, 15, '#ffe9d6', 'center', 800);
   state.uiButtons.push({ x: sx, y: sy, w: sw, h: sh, action: 'shop' });
 }
 
@@ -665,7 +711,7 @@ function promptFor(state) {
     case 'bite': return 'BITE! Tap SPACE to strike!';
     case 'fight': return 'HOLD to reel — keep tension in the GREEN';
     case 'caught': return 'Beautiful catch! Tap SPACE to cast again';
-    case 'shop': return 'Shop: click an item (or keys 1-6) · B / Esc to close';
+    case 'shop': return 'Shop: click an item (or keys 1-7) · B / Esc to close';
     case 'dayEnd': return 'Day over — press R for a new day';
     default: return '';
   }
@@ -684,8 +730,11 @@ function drawPrompt(ctx, state) {
     ctx.font = '900 21px system-ui, sans-serif';
     const mw = ctx.measureText(state.message).width + 40;
     const my = state.mode === 'bite' ? 162 : 152;
-    card(ctx, 512 - mw / 2, my, mw, 40, '#fff3c4');
-    text(ctx, state.message, 512, my + 21, 21, INK, 'center', 900);
+    // keep the message clear of the big bite "!" over the bobber
+    const msgCx = state.mode === 'bite' && state.bobber
+      ? Math.max(310, Math.min(512, state.bobber.x - 290)) : 512;
+    card(ctx, msgCx - mw / 2, my, mw, 40, '#fff3c4');
+    text(ctx, state.message, msgCx, my + 21, 21, INK, 'center', 900);
   }
 }
 
@@ -775,16 +824,18 @@ function drawCatchCard(ctx, state) {
 function drawShop(ctx, state) {
   ctx.fillStyle = 'rgba(10,40,66,0.14)';
   ctx.fillRect(0, 88, 1024, 516);
-  const x = 190, y = 122, w = 644, h = 456;
-  card(ctx, x, y, w, h);
-  text(ctx, 'PIER SHOP', x + 30, y + 42, 36, INK, 'left', 900);
-  text(ctx, `Coins ${state.coins}`, x + w - 30, y + 42, 30, '#c73e54', 'right', 900);
+  // bright white panel, sized for seven items without shrinking text
+  const x = 190, y = 108, w = 644, h = 492;
+  card(ctx, x, y, w, h, '#ffffff');
+  text(ctx, 'PIER SHOP', x + 30, y + 40, 36, INK, 'left', 900);
+  text(ctx, `Coins ${state.coins}`, x + w - 30, y + 40, 30, '#c73e54', 'right', 900);
   text(ctx, `Day worth ${state.dayWorth} coins · caught ${state.catches} · energy ${Math.round(state.energy)}`,
-    x + 30, y + 80, 19, '#5d7d99', 'left', 800);
+    x + 30, y + 74, 19, '#5d7d99', 'left', 800);
   SHOP_ITEMS.forEach((item, i) => {
-    const iy = y + 104 + i * 52;
+    const iy = y + 92 + i * 52;
     const maxed = (item.id === 'buy-rod' && state.rodLevel >= 2)
-      || (item.id === 'buy-line' && state.lineLevel >= 2);
+      || (item.id === 'buy-line' && state.lineLevel >= 2)
+      || (item.id === 'buy-lantern' && state.lanternLevel >= 2);
     const afford = state.coins >= item.price && !maxed;
     card(ctx, x + 24, iy, w - 48, 44, afford ? '#eef6fb' : '#e8e2da');
     ctx.fillStyle = afford ? '#2ea88a' : '#b9a888';

@@ -2,6 +2,7 @@
 // and the honest screenshot staging (?shot=...) — real game states, posed.
 
 import { WORLD, PHASES, SPECIES, speciesById } from './config.js';
+import { lanternAffinity } from './species.js';
 
 // Deterministic RNG (mulberry32) so ?seed= replays the same day.
 export function makeRng(seed) {
@@ -33,6 +34,8 @@ export function createGame(seed) {
     baitStock: { worm: 12, shrimp: 6, glow: 3 },
     rodLevel: 0,
     lineLevel: 0,
+    lanternLevel: 0,         // Pier Lantern: faster golden/dusk bites, lit pier
+    lastBiteWait: null,      // {phase, lanternLevel, lanternMult, waitTimer}
     wind: 0,                 // -1..1, telegraphed gust strength
     windTarget: 0,
     windTimer: 4,
@@ -56,12 +59,12 @@ export function createGame(seed) {
 }
 
 export function phaseOf(state) {
-  const k = Math.min(0.999, state.time / WORLD.daySeconds);
+  const k = Math.max(0, Math.min(0.999, state.time / WORLD.daySeconds));
   return PHASES[Math.floor(k * PHASES.length)];
 }
 
 export function phaseProgress(state) {
-  const k = Math.min(0.999, state.time / WORLD.daySeconds);
+  const k = Math.max(0, Math.min(0.999, state.time / WORLD.daySeconds));
   return (k * PHASES.length) % 1;
 }
 
@@ -92,7 +95,8 @@ export function rollSpecies(state) {
   const phase = phaseOf(state).id;
   let total = 0;
   const weights = SPECIES.map((s) => {
-    const w = (s.spots[state.spotId] || 0.01) * (s.phases[phase] || 0.01) * (s.baits[state.baitId] || 0.01);
+    const w = (s.spots[state.spotId] || 0.01) * (s.phases[phase] || 0.01) * (s.baits[state.baitId] || 0.01)
+      * lanternAffinity(s.id, phase, state.lanternLevel);
     total += w;
     return w;
   });
@@ -139,34 +143,39 @@ export function stageShot(state, shot) {
       surge: 0, surgeWarn: 0.8, slackTimer: 0, leap: 0.72, x: 648, y: WORLD.waterY - 88,
     };
   } else if (shot === 'bite') {
-    state.time = WORLD.daySeconds * 0.6; // Golden Hour
+    // Morning: bright blue dawn sky, pike hunting the reeds on shrimp —
+    // the forecast, spot, bait and pending fish all agree.
+    state.time = WORLD.daySeconds * 0.12; // Morning
     state.coins = 44;
-    state.energy = 88;
-    state.spotId = 'deep';
-    state.baitId = 'glow';
-    state.wind = 0.75;
-    state.windTarget = 0.75;
+    state.energy = 92;
+    state.spotId = 'reeds';
+    state.baitId = 'shrimp';
+    state.baitStock = { worm: 10, shrimp: 5, glow: 3 };
+    state.wind = 0.45;
+    state.windTarget = 0.45;
     addLog('sun-perch', 0.6, 8);
     addLog('silver-dace', 0.4, 6);
     // The real bite state: bobber dragged under, the hooked species
     // (rolled from spot x phase x bait) visible lunging at the bait.
     state.mode = 'bite';
     state.biteTimer = 0.9;
-    state.castTargetX = 852;
-    state.bobber = { x: 852, y: WORLD.waterY, landed: true };
-    state.pendingCatch = { species: speciesById('lantern-bass'), weightKg: 2.8, value: 50 };
-    say(state, 'Deep Buoy + Glow — something big!', 99);
+    state.castTargetX = 684;
+    state.bobber = { x: 684, y: WORLD.waterY, landed: true };
+    state.pendingCatch = { species: speciesById('reed-pike'), weightKg: 2.4, value: 31 };
+    say(state, 'Morning at Reed Bend — pike are hunting!', 99);
   } else if (shot === 'catch') {
-    state.time = WORLD.daySeconds * 0.55; // Golden Hour
+    // Midday: high sun, vivid blue sky — a different mood from the
+    // golden cover. The log's last entry IS the fish on the card.
+    state.time = WORLD.daySeconds * 0.38; // Midday
     state.coins = 128;
-    state.energy = 64;
+    state.energy = 68;
     state.spotId = 'reeds';
     state.baitId = 'shrimp';
+    addLog('silver-dace', 0.4, 6);
     addLog('sun-perch', 0.7, 10);
     addLog('reed-pike', 2.4, 31);
     addLog('brass-carp', 3.1, 34);
     addLog('coral-trout', 2.1, 42);
-    addLog('lantern-bass', 2.8, 50);
     const trout = speciesById('coral-trout');
     state.lastCatch = { species: trout, weightKg: 2.1, value: 42 };
     state.catches = 5;
@@ -174,19 +183,25 @@ export function stageShot(state, shot) {
     state.caughtTimer = 99;
     say(state, 'Coral Trout landed!', 99);
   } else if (shot === 'shop') {
-    state.time = WORLD.daySeconds * 0.68; // Golden Hour (bright)
+    // Dusk, kept bright: violet-orange sky, pier lanterns lit (Lantern
+    // Lv1 owned), white shop panel, day worth 200 so the GOAL MET chip
+    // shows from real state. Gear levels prove all three upgrades.
+    state.time = WORLD.daySeconds * 0.86; // Dusk
     state.coins = 141;
     state.energy = 52;
     state.spotId = 'deep';
     state.baitId = 'glow';
     state.baitStock = { worm: 3, shrimp: 1, glow: 1 };
+    state.rodLevel = 1;
+    state.lineLevel = 1;
+    state.lanternLevel = 1;
     addLog('reed-pike', 2.4, 31);
     addLog('coral-trout', 1.9, 38);
     addLog('brass-carp', 3.6, 40);
     addLog('lantern-bass', 2.8, 50);
     addLog('moon-eel', 1.7, 41);
     state.mode = 'shop';
-    say(state, 'Golden hour — stock up before dusk!', 99);
+    say(state, 'Dusk — lantern lit, goal met, stock up!', 99);
   }
   return state;
 }
