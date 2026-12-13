@@ -146,6 +146,8 @@ function loseFish(reason) {
 
 function landCatch() {
   const h = state.hooked;
+  // the fish arcs from where the fight ended into the pier bucket
+  state.catchArc = { species: h.species, fromX: h.x, fromY: h.y, t: 0 };
   state.hooked = null;
   state.pendingCatch = null;
   state.bobber = null;
@@ -279,7 +281,7 @@ function press() {
   if (state.mode === 'idle') startCharging();
   else if (state.mode === 'waiting') loseFish('early');
   else if (state.mode === 'bite') strikeHook();
-  else if (state.mode === 'caught') { state.mode = 'idle'; }
+  else if (state.mode === 'caught') { state.mode = 'idle'; state.catchArc = null; }
 }
 
 function release() {
@@ -405,6 +407,7 @@ function step(dt) {
       updateTensionFight(dt);
       break;
     case 'caught':
+      if (state.catchArc) state.catchArc.t = Math.min(1.25, state.catchArc.t + dt / 1.05);
       state.caughtTimer -= dt;
       if (state.caughtTimer <= 0) state.mode = 'idle';
       break;

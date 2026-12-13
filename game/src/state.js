@@ -47,6 +47,7 @@ export function createGame(seed) {
     biteTimer: 0,
     hooked: null,            // {species, weightKg, value, stamina, distance, tension, surge...}
     lastCatch: null,
+    catchArc: null,         // {species, fromX, fromY, t} fish flying into the bucket
     message: '',
     messageTimer: 0,
     shadows: [],             // visible fish silhouettes under the surface
@@ -178,6 +179,8 @@ export function stageShot(state, shot) {
     addLog('coral-trout', 2.1, 42);
     const trout = speciesById('coral-trout');
     state.lastCatch = { species: trout, weightKg: 2.1, value: 42 };
+    // posed mid-arc: the real caught state, frozen halfway to the bucket
+    state.catchArc = { species: trout, fromX: 672, fromY: WORLD.waterY - 14, t: 0.42 };
     state.catches = 5;
     state.mode = 'caught';
     state.caughtTimer = 99;

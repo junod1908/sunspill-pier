@@ -24,7 +24,9 @@ before the sun goes down.
   species fights differently (Reed Pike lunges, Moon Eel zigzags the line
   slack, Lantern Bass leaps, Brass Carp hauls steady, the Sunspill Koi rolls
   in surge waves), and the label over the fish names the move. Full tension
-  snaps the line; too much slack shakes the hook loose. The bottom bar reads
+  snaps the line; too much slack shakes the hook loose. Land it and the
+  fish arcs out of the water into the red catch bucket on the pier,
+  tail still flicking above the rim. The bottom bar reads
   the water for you: *Likely here now* names the species your spot + bait +
   light favours.
 - The day moves Morning → Midday → Golden Hour → Dusk, each with its own
@@ -56,7 +58,12 @@ step). Source is split one job per file in `game/src/`: `species.js`
 (species, spot/phase/bait affinity, fight personalities), `config.js`
 (world, spots, bait, shop data), `state.js` (game state, seeded RNG,
 screenshot staging), `input.js`, `fish-art.js` (species artwork),
-`render.js` (scene + HUD), `audio.js` (procedural WebAudio), `juice.js`
+`render.js` (frame orchestration only) over `scene.js` (sky, water,
+spots, shadows), `pier.js` (pier, bucket, lanterns, angler),
+`tackle.js` (line, bobber, fight and catch-arc fish), `hud.js` (top
+bar, catch log, bottom cards, prompt), `panels.js` (meters, catch
+card, shop, day summary) and `draw-kit.js` (shared primitives),
+`audio.js` (procedural WebAudio), `juice.js`
 (game feel: trauma shake, hit-stop, squash, particles), `main.js`
 (rules + loop).
 
