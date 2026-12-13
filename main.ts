@@ -1,3 +1,6 @@
+// Sunspill Pier entrypoint: hands the finished fishing game to the grader.
+// The game itself lives in game/ (canvas modules, no network); this file only
+// copies game/ plus screenshots/ out and builds the judge dossier from them.
 // A working best-game-01 entry (Node 22, standard library only): the game is this directory's
 // game/ folder, plain static files a desktop browser loads offline (game/index.html and its ES
 // modules, no library and no network request), and the program hands it in. It copies game/ and
