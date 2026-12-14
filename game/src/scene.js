@@ -175,7 +175,9 @@ export function drawSpotMarkers(ctx, state) {
     ctx.stroke();
     ctx.setLineDash([]);
     ctx.restore();
-    if (active) {
+    // Label chip only while choosing/waiting: during bite/fight/catch/shop
+    // the fish (or panel) is the subject and the bottom card names the spot.
+    if (active && ['idle', 'charging', 'casting', 'waiting'].includes(state.mode)) {
       const label = `${spot.key} · ${spot.name.toUpperCase()}`;
       ctx.font = '900 19px system-ui, sans-serif';
       const w = ctx.measureText(label).width + 30;

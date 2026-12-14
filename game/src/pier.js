@@ -125,9 +125,7 @@ function drawFisher(ctx, state, juice) {
     : state.mode === 'fight' ? 0.1 + (state.hooked ? state.hooked.tension * 0.12 : 0)
     : Math.sin(state.time * 1.8) * 0.015;
 
-  // white halo so the subject pops off any background
-  ctx.fillStyle = 'rgba(255,255,255,0.75)';
-  ctx.beginPath(); ctx.ellipse(x + 26, deck - 108, 104, 126, 0, 0, Math.PI * 2); ctx.fill();
+  // no halo: the outlined fisher reads on sky/water by contrast alone
   ctx.fillStyle = 'rgba(18,58,92,0.18)';
   ctx.beginPath(); ctx.ellipse(x + 10, deck + 8, 74, 12, 0, 0, Math.PI * 2); ctx.fill();
 

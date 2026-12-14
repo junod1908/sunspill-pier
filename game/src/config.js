@@ -14,7 +14,9 @@ export const WORLD = {
   rodTipX: 318,
   rodTipY: 196,
   daySeconds: 300,      // one full fishing day, morning to dusk
-  goalCoins: 180,
+  goalCoins: 240,
+  masterCoins: 450,     // mastery tier past the goal: Master Angler
+  legendCoins: 650,     // mastery tier past that: Pier Legend
   goalSpeciesId: 'sunspill-koi',
 };
 
@@ -45,10 +47,22 @@ export const SHOP_ITEMS = [
   { id: 'buy-shrimp', name: 'Shrimp x3',     price: 18,  desc: '+3 shrimp bait' },
   { id: 'buy-glow',   name: 'Glow Lures x2', price: 30,  desc: '+2 glow lures' },
   { id: 'buy-coffee', name: 'Pier Coffee',   price: 12,  desc: '+40 energy now' },
-  { id: 'buy-rod',    name: 'Rod Upgrade',   price: 60,  desc: 'longer cast, gentler tension' },
-  { id: 'buy-line',   name: 'Strong Line',   price: 50,  desc: 'line snaps much later' },
-  { id: 'buy-lantern', name: 'Pier Lantern', price: 45,  desc: 'golden + dusk bites faster' },
+  { id: 'buy-rod',    name: 'Rod Upgrade',   price: 60,  price2: 115, desc: 'longer, gentler cast' },
+  { id: 'buy-line',   name: 'Strong Line',   price: 50,  price2: 100, desc: 'snaps much later' },
+  { id: 'buy-lantern', name: 'Pier Lantern', price: 45,  price2: 90,  desc: 'dusk bites faster' },
 ];
 
 export function spotById(id) { return SPOTS.find((s) => s.id === id); }
 export function baitById(id) { return BAITS.find((b) => b.id === id); }
+
+// Gear prices tier up: Lv1 is the listed price, Lv2 costs price2 —
+// maxing all three gear lines takes 460 coins of earnings, so the
+// shop stays a real decision long after the first upgrades.
+const GEAR_LEVEL = { 'buy-rod': 'rodLevel', 'buy-line': 'lineLevel', 'buy-lantern': 'lanternLevel' };
+export function gearLevelOf(item, state) {
+  const key = GEAR_LEVEL[item.id];
+  return key ? state[key] : null;
+}
+export function shopPrice(item, state) {
+  return gearLevelOf(item, state) === 1 ? item.price2 : item.price;
+}

@@ -19,8 +19,8 @@ function lineTo(ctx, state, tx, ty, tension) {
   ctx.moveTo(tip.x, tip.y);
   ctx.quadraticCurveTo((tip.x + tx) / 2, Math.max(tip.y, ty) + sag, tx, ty);
   ctx.stroke();
-  ctx.strokeStyle = tension > 0.82 ? '#ff3b30' : '#ffffff';
-  ctx.lineWidth = tension > 0.5 ? 4.5 : 3.5;
+  ctx.strokeStyle = tension > 0.92 ? '#ff3b30' : tension > 0.74 ? '#ff7a1a' : '#ffffff'; // line heats past the green, red near snap
+  ctx.lineWidth = tension > 0.74 ? 5.5 : tension > 0.5 ? 4.5 : 3.5;
   ctx.stroke();
 }
 
@@ -54,10 +54,12 @@ export function drawLineAndBobber(ctx, state) {
     if (biting && state.pendingCatch) {
       const sp = state.pendingCatch.species;
       ctx.save();
-      ctx.translate(bx - 86, WORLD.waterY + 86);
-      ctx.rotate(-0.5);
-      ctx.translate(-(bx - 86), -(WORLD.waterY + 86));
-      drawFish(ctx, sp, bx - 86, WORLD.waterY + 86, 148 * sp.size, 1, state.time * 9, true);
+      // solid, head breaking the surface at the bobber: the biting fish
+      // itself is the subject, readable even at thumbnail size
+      ctx.translate(bx - 104, WORLD.waterY + 74);
+      ctx.rotate(-0.55);
+      ctx.translate(-(bx - 104), -(WORLD.waterY + 74));
+      drawFish(ctx, sp, bx - 104, WORLD.waterY + 74, 168 * sp.size, 1, state.time * 9, false);
       ctx.restore();
     }
     lineTo(ctx, state, bx, by - 8, biting ? 0.8 : 0.18);
@@ -86,7 +88,7 @@ export function drawLineAndBobber(ctx, state) {
     drawBobber(ctx, bx, by, bait.color);
   } else if (state.mode === 'fight' && state.hooked) {
     const h = state.hooked;
-    const len = 140 * h.species.size;
+    const len = 154 * h.species.size * (0.88 + Math.min(0.3, h.weightKg * 0.05));
     // fish leaping / thrashing at the end of the line
     ctx.save();
     ctx.translate(h.x, h.y);
@@ -101,14 +103,11 @@ export function drawLineAndBobber(ctx, state) {
     ctx.beginPath(); ctx.ellipse(h.x, WORLD.waterY + 10, 74, 20, 0, 0, Math.PI * 2); ctx.stroke();
     ctx.beginPath(); ctx.ellipse(h.x, WORLD.waterY + 10, 44, 12, 0, 0, Math.PI * 2); ctx.stroke();
     const pers = personalityFor(h.species);
-    if (h.surgeWarn > 0) {
-      const label = `${h.species.name} ${pers.verb} — RELEASE!`;
-      ctx.font = '900 30px system-ui, sans-serif';
-      const w = ctx.measureText(label).width + 44;
-      card(ctx, h.x - w / 2, h.y - 128, w, 54, '#ff5d3e');
-      text(ctx, label, h.x, h.y - 100, 30, '#ffffff', 'center', 900);
-    } else if (h.surge > 0) {
-      text(ctx, `${pers.verb.toUpperCase()}!`, h.x, h.y - 100, 36, '#ff3b30', 'center', 900);
+    // Surge warning lives in the top prompt banner (hud.js) — one banner,
+    // never a second card parked over the fish. Here only a small mark
+    // above the splash, clear of the body.
+    if (h.surge > 0) {
+      text(ctx, `${pers.verb.toUpperCase()}!`, h.x, WORLD.waterY - 6, 30, '#ff3b30', 'center', 900);
     }
     // splash droplets where the fish thrashes
     ctx.fillStyle = '#ffffff';
@@ -117,11 +116,16 @@ export function drawLineAndBobber(ctx, state) {
       const dy = WORLD.waterY - 8 - Math.abs(Math.sin(i * 2.7 + state.time * 6)) * 34;
       ctx.beginPath(); ctx.arc(dx, dy, 3.6 + (i % 3) * 1.8, 0, Math.PI * 2); ctx.fill();
     }
-    const nameLabel = `${h.species.name} · ${pers.tag}`;
-    ctx.font = '900 22px system-ui, sans-serif';
-    const nw = ctx.measureText(nameLabel).width + 36;
-    card(ctx, h.x - nw / 2, h.y + 54, nw, 40, '#123a5c');
-    text(ctx, nameLabel, h.x, h.y + 75, 22, '#ffffff', 'center', 900);
+    // Nameplate below the splash ring, and hidden while the surge banner
+    // (which already names the species) is up — the fish stays uncovered.
+    if (h.surgeWarn <= 0) {
+      const nameLabel = `${h.species.name} · ${pers.tag}`;
+      ctx.font = '900 22px system-ui, sans-serif';
+      const nw = ctx.measureText(nameLabel).width + 36;
+      const ny = Math.max(h.y + 86, WORLD.waterY + 34);
+      card(ctx, h.x - nw / 2, ny, nw, 40, '#123a5c');
+      text(ctx, nameLabel, h.x, ny + 21, 22, '#ffffff', 'center', 900);
+    }
   } else if (state.mode === 'caught' && state.catchArc) {
     drawCatchArc(ctx, state);
   } else if (state.mode === 'idle' || state.mode === 'shop' || state.mode === 'caught' || state.mode === 'dayEnd') {
@@ -209,7 +213,7 @@ function drawCatchArc(ctx, state) {
   ctx.globalAlpha = 1;
 
   // line from the rod tip to the fish's mouth, easing as it lands
-  const len = 150 * Math.min(1.15, arc.species.size);
+  const len = 174 * Math.min(1.15, arc.species.size);
   lineTo(ctx, state, pos.x + Math.cos(angle) * len * 0.44,
     pos.y + Math.sin(angle) * len * 0.44, 0.55 * (1 - t) + 0.15);
   // the fish itself, nose along the arc tangent, tail beating

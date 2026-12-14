@@ -5,7 +5,7 @@
 [![reward](https://make.fun/badge/best-fishing-game-20261213-1200/junod1908/sunspill-pier/reward.svg)](https://make.fun/bounty/best-fishing-game-20261213-1200?utm_source=github&utm_medium=readme&utm_campaign=best-fishing-game-20261213-1200)
 
 A one-day fishing game. You have from morning to dusk on a bright little pier.
-**Goal: land 180 coins worth of fish AND catch the legendary Sunspill Koi**
+**Goal: land 240 coins worth of fish AND catch the legendary Sunspill Koi**
 before the sun goes down.
 
 ## How to play
@@ -14,7 +14,9 @@ before the sun goes down.
   arc and yellow ring show where the bobber will land — wind gusts (top bar)
   push it sideways, so aim short or long to compensate.
 - Pick a **spot** (1/2/3 or click): Pier Shallows, Reed Bend, Deep Buoy.
-  Different water holds different fish.
+  Different water holds different fish — and it is the water your bobber
+  actually lands in that rolls the species, so a short cast fishes the
+  shallows even when Deep Buoy is selected.
 - Pick **bait** (Q/W/E or click): Worm, Shrimp, Glow Lure. Stock is limited;
   the shop (B) sells more.
 - Watch the bobber. A nibble is a tease — **strike (tap SPACE/click) only when
@@ -24,7 +26,9 @@ before the sun goes down.
   species fights differently (Reed Pike lunges, Moon Eel zigzags the line
   slack, Lantern Bass leaps, Brass Carp hauls steady, the Sunspill Koi rolls
   in surge waves), and the label over the fish names the move. Full tension
-  snaps the line; too much slack shakes the hook loose. Land it and the
+  snaps the line; too much slack shakes the hook loose. You land the fish
+  by reeling its distance down to the pier — heavier fish pull harder and
+  come in slower, and a tired fish stops surging. Land it and the
   fish arcs out of the water into the red catch bucket on the pier,
   tail still flicking above the rim. The bottom bar reads
   the water for you: *Likely here now* names the species your spot + bait +
@@ -33,13 +37,17 @@ before the sun goes down.
   sky, water and light, and species follow it: pike hunt the reeds in the
   morning, perch and carp feed at midday, moon eels and the Sunspill Koi
   rise at dusk (deep water + glow lure is your best shot at the legend).
-  The phase chip in the top bar always names the current light. Reach 180
+  The phase chip in the top bar always names the current light. Reach 240
   coins of day worth and the catch log stamps **★ GOAL MET!** — then only
-  the Koi is left.
+  the Koi is left, and past it the day keeps score: **Master Angler** at
+  450 coins of day worth, **Pier Legend** at 650.
 - Casting and fighting drain **energy**. Pier Coffee restores it — but the
   clock keeps running while you shop.
 - Spend coins on bait, coffee, a better rod (longer casts, gentler tension),
-  stronger line (slower tension spikes) and a **Pier Lantern**: once lit,
+  stronger line (slower tension spikes) and a **Pier Lantern** — gear
+  prices tier up, so each Lv2 upgrade (115/100/90) costs far more than
+  Lv1 (60/50/45) and maxing every line takes 460 coins of earnings.
+  Once the lantern is lit,
   golden-hour and dusk fish bite faster, lantern species (Lantern Bass,
   Moon Eel, the Koi) favour your water, and the pier lanterns blaze with a
   ring of light on the surface.
@@ -56,8 +64,10 @@ node serve.ts        # then open http://localhost:8080
 Plain static files under `game/` (canvas + ES modules, no network, no build
 step). Source is split one job per file in `game/src/`: `species.js`
 (species, spot/phase/bait affinity, fight personalities), `config.js`
-(world, spots, bait, shop data), `state.js` (game state, seeded RNG,
-screenshot staging), `input.js`, `fish-art.js` (species artwork),
+(world, spots, bait, shop data, tiered gear prices), `state.js` (game
+state, seeded RNG, species rolls), `shots-stage.js` (screenshot
+staging), `fight.js` (the tension fight), `shop.js` (purchase rules),
+`input.js`, `fish-art.js` (species artwork),
 `render.js` (frame orchestration only) over `scene.js` (sky, water,
 spots, shadows), `pier.js` (pier, bucket, lanterns, angler),
 `tackle.js` (line, bobber, fight and catch-arc fish), `hud.js` (top
@@ -65,7 +75,7 @@ bar, catch log, bottom cards, prompt), `panels.js` (meters, catch
 card, shop, day summary) and `draw-kit.js` (shared primitives),
 `audio.js` (procedural WebAudio), `juice.js`
 (game feel: trauma shake, hit-stop, squash, particles), `main.js`
-(rules + loop).
+(day rules + loop), `autotest.js` (headless full-loop playtest harness).
 
 Screenshot staging uses real game states: `?shot=cover|bite|catch|shop`
 (with `?seed=` for a deterministic day).

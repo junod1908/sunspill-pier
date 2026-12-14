@@ -3,7 +3,7 @@
 // one-line control prompt. Key numbers stay big enough for a thumbnail.
 
 import { WORLD, SPOTS, BAITS, speciesById } from './config.js';
-import { likelySpecies } from './species.js';
+import { likelySpecies, personalityFor } from './species.js';
 import { phaseOf } from './state.js';
 import { drawFish } from './fish-art.js';
 import { INK, PAPER, card, text, bar } from './draw-kit.js';
@@ -16,9 +16,9 @@ export function drawTopHud(ctx, state, phase) {
   text(ctx, 'SUNSPILL PIER', 20, 44, 33, INK, 'left', 900);
 
   // goal pill; turns green the moment the coin goal is met, koi or no koi
-  const goalText = `GOAL  ${state.dayWorth} / ${WORLD.goalCoins} coins  +  Sunspill Koi`;
+  const goalText = `GOAL  ${state.dayWorth} / ${WORLD.goalCoins} coins  +  Koi`;
   card(ctx, 302, 7, 428, 46, state.dayWorth >= WORLD.goalCoins ? '#b8f2c8' : '#fff3c4');
-  text(ctx, goalText, 516, 31, 22, INK, 'center', 900);
+  text(ctx, goalText, 516, 32, 25, INK, 'center', 900);
   bar(ctx, 316, 61, 400, 14, state.dayWorth / WORLD.goalCoins, '#ffb35c');
 
   // energy + wind as one compact group card
@@ -33,7 +33,7 @@ export function drawTopHud(ctx, state, phase) {
 
   // phase chip (phase-coloured) + day pressure bar under it
   card(ctx, 920, 7, 166, 42, phase.chip);
-  text(ctx, phase.name, 1003, 29, 22, phase.chipInk, 'center', 900);
+  text(ctx, phase.name, 1003, 30, 24, phase.chipInk, 'center', 900);
   bar(ctx, 920, 59, 166, 14, state.time / WORLD.daySeconds, '#ff8a3d');
 
   // coins + catches, the two numbers that matter, big
@@ -42,78 +42,75 @@ export function drawTopHud(ctx, state, phase) {
 }
 
 export function drawCatchLog(ctx, state) {
+  // Four big rows, not six small ones: species icon + name + kg/coins
+  // stay legible when the whole frame shrinks to a 300px thumbnail.
   const x = 1032, y = 96, w = 232, h = 492;
   card(ctx, x, y, w, h);
-  text(ctx, 'CATCH LOG', x + 18, y + 30, 23, INK, 'left', 900);
-  text(ctx, `day worth ${state.dayWorth} coins`, x + 18, y + 60, 18, '#c73e54', 'left', 900);
-  ctx.strokeStyle = 'rgba(18,58,92,0.25)'; ctx.lineWidth = 2;
-  ctx.beginPath(); ctx.moveTo(x + 16, y + 80); ctx.lineTo(x + w - 16, y + 80); ctx.stroke();
-  if (state.log.length === 0) {
-    text(ctx, 'No fish yet.', x + 18, y + 112, 18, '#5d7d99', 'left', 700);
-    text(ctx, 'Your first catch', x + 18, y + 140, 18, '#5d7d99', 'left', 700);
-    text(ctx, 'lands here.', x + 18, y + 168, 18, '#5d7d99', 'left', 700);
+  text(ctx, 'CATCH LOG', x + 18, y + 34, 26, INK, 'left', 900);
+  text(ctx, `Worth ${state.dayWorth}c`, x + 18, y + 68, 24, '#c73e54', 'left', 900);
+  // mastery chip: goal, then Master Angler, then Pier Legend
+  const tier = state.dayWorth >= WORLD.legendCoins ? '★ PIER LEGEND!'
+    : state.dayWorth >= WORLD.masterCoins ? '★ MASTER ANGLER!'
+    : state.dayWorth >= WORLD.goalCoins ? '★ GOAL MET!' : null;
+  if (tier) {
+    card(ctx, x + 16, y + 86, w - 32, 42, '#2ea88a');
+    text(ctx, tier, x + w / 2, y + 108, tier.length > 14 ? 23 : 27, '#ffffff', 'center', 900);
+  } else if (state.log.length === 0) {
+    text(ctx, 'No fish yet —', x + 18, y + 108, 20, '#5d7d99', 'left', 800);
+    text(ctx, 'cast away!', x + 18, y + 136, 20, '#5d7d99', 'left', 800);
   }
-  // GOAL MET chip: shown from real state the moment day worth reaches
-  // the coin goal (shop shot 200 shows it, cover 119 does not)
-  const goalMet = state.dayWorth >= WORLD.goalCoins;
-  if (goalMet) {
-    card(ctx, x + 16, y + 90, w - 32, 40, '#2ea88a');
-    text(ctx, '★ GOAL MET!', x + w / 2, y + 111, 27, '#ffffff', 'center', 900);
-  }
-  const rows = state.log.slice(-6).reverse();
-  const rowStart = goalMet ? y + 154 : y + 116;
-  const rowStep = goalMet ? 44 : 47;
+  const rows = state.log.slice(-4).reverse();
+  const rowStart = y + 168;
   rows.forEach((entry, i) => {
-    const ry = rowStart + i * rowStep;
+    const ry = rowStart + i * 66;
     const sp = speciesById(entry.speciesId);
-    if (sp) drawFish(ctx, sp, x + 38, ry, 42, 1, i * 1.7, false); // species icon
-    text(ctx, entry.name, x + 70, ry - 9, 18, entry.speciesId === 'sunspill-koi' ? '#c73e54' : INK, 'left', 900);
-    text(ctx, `${entry.weightKg.toFixed(1)} kg`, x + 70, ry + 13, 15, '#5d7d99', 'left', 700);
-    text(ctx, `+${entry.value}c`, x + w - 14, ry + 12, 19, '#2f6b3a', 'right', 900);
+    if (sp) drawFish(ctx, sp, x + 42, ry, 54, 1, i * 1.7, false); // species icon
+    text(ctx, entry.name, x + 80, ry - 12, 22, entry.speciesId === 'sunspill-koi' ? '#c73e54' : INK, 'left', 900);
+    text(ctx, `${entry.weightKg.toFixed(1)} kg · +${entry.value}c`, x + 80, ry + 16, 20, '#2f6b3a', 'left', 900);
   });
-  const footY = y + h - 92;
-  ctx.strokeStyle = 'rgba(18,58,92,0.25)';
+  const footY = y + h - 84;
+  ctx.strokeStyle = 'rgba(18,58,92,0.25)'; ctx.lineWidth = 2;
   ctx.beginPath(); ctx.moveTo(x + 16, footY); ctx.lineTo(x + w - 16, footY); ctx.stroke();
-  text(ctx, `Rod Lv${state.rodLevel} · Line Lv${state.lineLevel}`, x + 18, footY + 22, 17, INK, 'left', 800);
+  text(ctx, `Rod Lv${state.rodLevel} · Line Lv${state.lineLevel}`, x + 18, footY + 30, 21, INK, 'left', 900);
   ctx.fillStyle = state.lanternLevel > 0 ? '#ffb35c' : '#d8e2ea';
-  ctx.beginPath(); ctx.arc(x + 27, footY + 48, 9, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.arc(x + 28, footY + 56, 10, 0, Math.PI * 2); ctx.fill();
   ctx.lineWidth = 2.5; ctx.strokeStyle = INK; ctx.stroke();
   text(ctx, `Lantern Lv${state.lanternLevel}${state.lanternLevel > 0 ? ' · lit' : ''}`,
-    x + 44, footY + 49, 17, INK, 'left', 900);
-  text(ctx, 'B shop · P pause · M mute', x + 18, footY + 74, 14, '#5d7d99', 'left', 700);
+    x + 46, footY + 64, 21, INK, 'left', 900);
 }
 
 export function drawBottomBar(ctx, state) {
+  // No SPOT/BAIT micro-labels: taller cards, two big lines each —
+  // name, then hint/stock. Fewer, larger words survive 300px.
   card(ctx, 0, 602, WORLD.width, 112, PAPER); // border fully on-screen
-  text(ctx, 'SPOT', 22, 622, 17, '#5d7d99', 'left', 900);
   SPOTS.forEach((spot, i) => {
-    const x = 22 + i * 158, y = 634, w = 150, h = 64;
+    const x = 22 + i * 158, y = 628, w = 150, h = 72;
     const active = state.spotId === spot.id;
     card(ctx, x, y, w, h, active ? '#ffd23e' : '#eef6fb');
-    text(ctx, `${spot.key} ${spot.name}`, x + w / 2, y + 22, 18, INK, 'center', 900);
-    text(ctx, spot.hint, x + w / 2, y + 47, 15, '#41586e', 'center', 800);
+    const shortName = spot.id === 'shallows' ? 'Shallows' : spot.name;
+    const shortHint = { shallows: 'eager small fish', reeds: 'pike in reeds', deep: 'big, long cast' }[spot.id];
+    text(ctx, `${spot.key} ${shortName}`, x + w / 2, y + 26, 21, INK, 'center', 900);
+    text(ctx, shortHint, x + w / 2, y + 54, 18, '#41586e', 'center', 800);
     state.uiButtons.push({ x, y, w, h, action: `spot:${spot.id}` });
   });
-  text(ctx, 'BAIT', 512, 622, 17, '#5d7d99', 'left', 900);
   BAITS.forEach((bait, i) => {
-    const x = 512 + i * 150, y = 634, w = 142, h = 64;
+    const x = 512 + i * 150, y = 628, w = 142, h = 72;
     const active = state.baitId === bait.id;
     const stock = state.baitStock[bait.id];
     card(ctx, x, y, w, h, active ? '#b8f2c8' : '#eef6fb');
     ctx.fillStyle = bait.color;
-    ctx.beginPath(); ctx.arc(x + 20, y + 22, 10, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(x + 22, y + 25, 11, 0, Math.PI * 2); ctx.fill();
     ctx.lineWidth = 2.5; ctx.strokeStyle = INK; ctx.stroke();
-    text(ctx, `${bait.key} ${bait.name}`, x + 35, y + 22, 17, INK, 'left', 900);
-    text(ctx, stock > 0 ? `stock ${stock}` : 'OUT — shop!', x + w / 2, y + 48, 16, stock > 0 ? '#2f6b3a' : '#c73e54', 'center', 900);
+    text(ctx, `${bait.key} ${bait.name}`, x + w / 2 + 12, y + 26, 20, INK, 'center', 900);
+    text(ctx, stock > 0 ? `stock ${stock}` : 'OUT — shop!', x + w / 2, y + 55, 19, stock > 0 ? '#2f6b3a' : '#c73e54', 'center', 900);
     state.uiButtons.push({ x, y, w, h, action: `bait:${bait.id}` });
   });
   // affinity, readable: who this spot + bait + light favours right now
   const likely = likelySpecies(state.spotId, phaseOf(state).id, state.baitId, state.lanternLevel);
-  text(ctx, `Likely here now: ${likely.name}`, 1120, 622, 17, '#c73e54', 'center', 900);
-  const sx = 972, sy = 634, sw = 286, sh = 64;
+  const sx = 972, sy = 628, sw = 286, sh = 72;
+  text(ctx, `Likely: ${likely.name}`, sx + sw / 2, 615, 20, '#c73e54', 'center', 900);
   card(ctx, sx, sy, sw, sh, '#c24e0a');
-  text(ctx, 'SHOP (B)', sx + sw / 2, sy + 24, 22, '#ffffff', 'center', 900);
-  text(ctx, 'bait · coffee · lantern · gear', sx + sw / 2, sy + 48, 15, '#ffe9d6', 'center', 800);
+  text(ctx, 'SHOP (B)', sx + sw / 2, sy + 38, 30, '#ffffff', 'center', 900);
   state.uiButtons.push({ x: sx, y: sy, w: sw, h: sh, action: 'shop' });
 }
 
@@ -126,7 +123,9 @@ function promptFor(state) {
     case 'casting': return 'Cast away…';
     case 'waiting': return 'Watch the bobber… strike when it dives!';
     case 'bite': return 'BITE! Tap SPACE to strike!';
-    case 'fight': return 'HOLD to reel — keep tension in the GREEN';
+    case 'fight': return state.hooked && (state.hooked.surgeWarn > 0 || state.hooked.surge > 0)
+      ? `${state.hooked.species.name} ${personalityFor(state.hooked.species).verb} — RELEASE!`
+      : 'HOLD to reel — keep tension in the GREEN';
     case 'caught': return 'Beautiful catch! Tap SPACE to cast again';
     case 'shop': return 'Shop: click an item (or keys 1-7) · B / Esc to close';
     case 'dayEnd': return 'Day over — press R for a new day';
@@ -137,8 +136,8 @@ function promptFor(state) {
 export function drawPrompt(ctx, state) {
   if (state.mode === 'shop' || state.mode === 'dayEnd' || state.mode === 'caught') return; // panel/card explains itself, arc stays clear
   const label = promptFor(state);
-  const urgent = state.mode === 'bite' || (state.mode === 'fight' && state.hooked && state.hooked.surgeWarn > 0);
-  const size = state.mode === 'bite' ? 34 : 24;
+  const urgent = state.mode === 'bite' || (state.mode === 'fight' && state.hooked && (state.hooked.surgeWarn > 0 || state.hooked.surge > 0));
+  const size = state.mode === 'bite' ? 34 : urgent ? 29 : 25;
   ctx.font = `900 ${size}px system-ui, sans-serif`;
   const w = ctx.measureText(label).width + 56;
   card(ctx, 512 - w / 2, 96, w, state.mode === 'bite' ? 58 : 48, urgent ? '#ff5d3e' : '#123a5c');
@@ -146,10 +145,9 @@ export function drawPrompt(ctx, state) {
   if (state.messageTimer > 0 && state.message && state.mode !== 'caught' && state.mode !== 'shop' && state.mode !== 'dayEnd') {
     ctx.font = '900 21px system-ui, sans-serif';
     const mw = ctx.measureText(state.message).width + 40;
-    const my = state.mode === 'bite' ? 162 : 152;
-    // keep the message clear of the big bite "!" over the bobber
-    const msgCx = state.mode === 'bite' && state.bobber
-      ? Math.max(310, Math.min(512, state.bobber.x - 290)) : 512;
+    const my = state.mode === 'bite' ? 160 : 152;
+    const msgCx = 512; // centred under the prompt, clear of fisher and "!"
+
     card(ctx, msgCx - mw / 2, my, mw, 40, '#fff3c4');
     text(ctx, state.message, msgCx, my + 21, 21, INK, 'center', 900);
   }
