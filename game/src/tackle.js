@@ -59,7 +59,7 @@ export function drawLineAndBobber(ctx, state) {
       ctx.translate(bx - 104, WORLD.waterY + 74);
       ctx.rotate(-0.55);
       ctx.translate(-(bx - 104), -(WORLD.waterY + 74));
-      drawFish(ctx, sp, bx - 104, WORLD.waterY + 74, 168 * sp.size, 1, state.time * 9, false);
+      drawFish(ctx, sp, bx - 110, WORLD.waterY + 74, 184 * sp.size, 1, state.time * 9, false);
       ctx.restore();
     }
     lineTo(ctx, state, bx, by - 8, biting ? 0.8 : 0.18);
@@ -88,7 +88,7 @@ export function drawLineAndBobber(ctx, state) {
     drawBobber(ctx, bx, by, bait.color);
   } else if (state.mode === 'fight' && state.hooked) {
     const h = state.hooked;
-    const len = 154 * h.species.size * (0.88 + Math.min(0.3, h.weightKg * 0.05));
+    const len = 156 * h.species.size * (0.88 + Math.min(0.3, h.weightKg * 0.05));
     // fish leaping / thrashing at the end of the line
     ctx.save();
     ctx.translate(h.x, h.y);
@@ -106,9 +106,6 @@ export function drawLineAndBobber(ctx, state) {
     // Surge warning lives in the top prompt banner (hud.js) — one banner,
     // never a second card parked over the fish. Here only a small mark
     // above the splash, clear of the body.
-    if (h.surge > 0) {
-      text(ctx, `${pers.verb.toUpperCase()}!`, h.x, WORLD.waterY - 6, 30, '#ff3b30', 'center', 900);
-    }
     // splash droplets where the fish thrashes
     ctx.fillStyle = '#ffffff';
     for (let i = 0; i < 12; i++) {
@@ -118,7 +115,7 @@ export function drawLineAndBobber(ctx, state) {
     }
     // Nameplate below the splash ring, and hidden while the surge banner
     // (which already names the species) is up — the fish stays uncovered.
-    if (h.surgeWarn <= 0) {
+    if (h.surgeWarn <= 0 && h.surge <= 0) {
       const nameLabel = `${h.species.name} · ${pers.tag}`;
       ctx.font = '900 22px system-ui, sans-serif';
       const nw = ctx.measureText(nameLabel).width + 36;
@@ -213,7 +210,7 @@ function drawCatchArc(ctx, state) {
   ctx.globalAlpha = 1;
 
   // line from the rod tip to the fish's mouth, easing as it lands
-  const len = 174 * Math.min(1.15, arc.species.size);
+  const len = 190 * Math.min(1.15, arc.species.size);
   lineTo(ctx, state, pos.x + Math.cos(angle) * len * 0.44,
     pos.y + Math.sin(angle) * len * 0.44, 0.55 * (1 - t) + 0.15);
   // the fish itself, nose along the arc tangent, tail beating

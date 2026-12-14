@@ -32,12 +32,13 @@ export const PHASES = [
 export const SPOTS = [
   { id: 'shallows', name: 'Pier Shallows', key: '1', x: 452, depth: 'shallow', hint: 'small eager fish' },
   { id: 'reeds',    name: 'Reed Bend',     key: '2', x: 684, depth: 'mid',     hint: 'pike in the reeds' },
-  { id: 'deep',     name: 'Deep Buoy',     key: '3', x: 918, depth: 'deep',    hint: 'big fish, long cast' },
+  { id: 'kelp',     name: 'Kelp Shelf',    key: '3', x: 806, depth: 'kelp',    hint: 'snapper in kelp' },
+  { id: 'deep',     name: 'Deep Buoy',     key: '4', x: 918, depth: 'deep',    hint: 'big fish, long cast' },
 ];
 
 export const BAITS = [
   { id: 'worm',   name: 'Worm',      key: 'Q', color: '#e56b8c', hint: 'reliable all-rounder' },
-  { id: 'shrimp', name: 'Shrimp',    key: 'W', color: '#ff8a3d', hint: 'trout & carp love it' },
+  { id: 'shrimp', name: 'Shrimp',    key: 'W', color: '#ff8a3d', hint: 'snapper & trout' },
   { id: 'glow',   name: 'Glow Lure', key: 'E', color: '#ffe93e', hint: 'calls rare dusk fish' },
 ];
 

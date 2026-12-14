@@ -1,7 +1,7 @@
 // Momentary overlays: cast-power meter, line-tension bar, the bite
 // alert, the catch card, the shop panel, day summary and pause card.
 
-import { WORLD, SHOP_ITEMS, spotById, shopPrice, gearLevelOf } from './config.js';
+import { WORLD, SHOP_ITEMS, SPECIES, spotById, shopPrice, gearLevelOf } from './config.js';
 import { drawFish } from './fish-art.js';
 import { clamp, easeOutBack } from './juice.js';
 import { INK, rr, card, text, bar } from './draw-kit.js';
@@ -28,8 +28,8 @@ export function drawChargeMeter(ctx, state) {
 export function drawTensionBar(ctx, state) {
   const h = state.hooked;
   if (!h) return;
-  const x = 300, y = 512, w = 560, bh = 36;
-  card(ctx, x - 16, y - 46, w + 32, 118);
+  const x = 300, y = 524, w = 560, bh = 32;
+  card(ctx, x - 16, y - 44, w + 32, 104);
   text(ctx, 'LINE TENSION', x + 4, y - 23, 24, INK, 'left', 900);
   text(ctx, `stamina ${Math.round(h.stamina * 100)}% · distance ${Math.round(h.distance * 100)}%`,
     x + w - 4, y - 23, 20, '#41586e', 'right', 900);
@@ -95,7 +95,10 @@ export function drawCatchCard(ctx, state) {
   text(ctx, c.species.name, cx, cy + 42, 41, INK, 'center', 900);
   text(ctx, `${c.weightKg.toFixed(2)} kg   ·   +${c.value} coins`, cx, cy + 80, 29, '#c73e54', 'center', 900);
   text(ctx, `Day worth ${state.dayWorth} / ${WORLD.goalCoins}`,
-    cx, cy + 104, 22, '#2f6b3a', 'center', 900);
+    cx, cy + 100, 22, '#2f6b3a', 'center', 900);
+  const ledger = new Set(state.log.map((e) => e.speciesId)).size;
+  text(ctx, c.isNewSpecies ? `★ NEW SPECIES — ledger ${ledger}/${SPECIES.length}` : `Ledger ${ledger}/${SPECIES.length} species`,
+    cx, cy + 124, 19, '#14665a', 'center', 900);
   text(ctx, 'Tap SPACE to cast again', cx, cy + h / 2 - 16, 18, '#41586e', 'center', 900);
   ctx.restore();
 }
@@ -156,9 +159,12 @@ export function drawDaySummary(ctx, state) {
     : state.dayWorth >= WORLD.goalCoins ? `Rank: Goal met (Master at ${WORLD.masterCoins})`
     : `Rank: Pier regular (goal ${WORLD.goalCoins} + Koi)`;
   text(ctx, rank, x + w / 2, y + 240, 22, '#c73e54', 'center', 900);
+  const ledger = new Set(state.log.map((e) => e.speciesId)).size;
+  text(ctx, `Species ledger: ${ledger} of ${SPECIES.length} found today`,
+    x + w / 2, y + 266, 20, '#14665a', 'center', 900);
   text(ctx, won ? 'The pier will talk about this day for years.'
     : 'Tip: Glow Lure + Deep Buoy at dusk calls the Koi.',
-    x + w / 2, y + 268, 19, '#5d7d99', 'center', 700);
+    x + w / 2, y + 292, 19, '#5d7d99', 'center', 700);
   card(ctx, x + w / 2 - 150, y + h - 92, 300, 58, '#ffd23e');
   text(ctx, 'PRESS R — NEW DAY', x + w / 2, y + h - 62, 24, INK, 'center', 900);
   state.uiButtons.push({ x: x + w / 2 - 150, y: y + h - 92, w: 300, h: 58, action: 'restart' });

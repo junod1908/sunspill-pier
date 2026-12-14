@@ -16,7 +16,8 @@ export function stageShot(state, shot) {
 
   if (shot === 'cover') {
     state.time = WORLD.daySeconds * 0.62; // Golden Hour
-    state.coins = 96;
+    // honest arithmetic: 30 start + 119 worth - 48 bait (shrimp 18 + glow 30) = 101
+    state.coins = 101;
     state.energy = 72;
     state.spotId = 'deep';
     state.baitId = 'glow';
@@ -24,13 +25,14 @@ export function stageShot(state, shot) {
     addLog('sun-perch', 0.7, 10);
     addLog('reed-pike', 2.4, 31);
     addLog('coral-trout', 1.9, 38);
-    addLog('brass-carp', 3.6, 40);
+    addLog('kelp-snapper', 1.9, 40); // 1.9 kg x 21c, a Kelp Shelf fish
     const koi = speciesById('sunspill-koi');
+    state.castTargetX = 918; // Deep Buoy cast: distance 30% maps to x 575
     state.mode = 'fight';
     state.hooked = {
       species: koi, weightKg: 4.4, value: 114,
       stamina: 0.55, distance: 0.3, tension: 0.8, // needle in amber, line hot: risk reads
-      surge: 0, surgeWarn: 0.8, slackTimer: 0, leap: 0.72, x: 648, y: WORLD.waterY - 88,
+      surge: 0.6, surgeWarn: 0, slackTimer: 0, leap: 0.72, x: 575, y: WORLD.waterY - 88,
     };
   } else if (shot === 'bite') {
     // Morning: bright blue dawn sky, pike hunting the reeds on shrimp —
@@ -69,7 +71,7 @@ export function stageShot(state, shot) {
     addLog('brass-carp', 3.1, 34);
     addLog('coral-trout', 2.1, 42);
     const trout = speciesById('coral-trout');
-    state.lastCatch = { species: trout, weightKg: 2.1, value: 42 };
+    state.lastCatch = { species: trout, weightKg: 2.1, value: 42, isNewSpecies: true };
     // posed mid-arc: the real caught state, frozen halfway to the bucket
     state.catchArc = { species: trout, fromX: 672, fromY: WORLD.waterY - 14, t: 0.55 }; // whole fish clear of the card
     state.catches = 5;

@@ -13,7 +13,8 @@ before the sun goes down.
 - **Hold SPACE / mouse** to charge your cast, **release** to throw. The dotted
   arc and yellow ring show where the bobber will land — wind gusts (top bar)
   push it sideways, so aim short or long to compensate.
-- Pick a **spot** (1/2/3 or click): Pier Shallows, Reed Bend, Deep Buoy.
+- Pick a **spot** (1/2/3/4 or click): Pier Shallows, Reed Bend, Kelp Shelf,
+  Deep Buoy.
   Different water holds different fish — and it is the water your bobber
   actually lands in that rolls the species, so a short cast fishes the
   shallows even when Deep Buoy is selected.
@@ -24,8 +25,11 @@ before the sun goes down.
 - The fight is a tension game, not a mash: **hold to reel** while the needle
   stays in the green, **release when the fish telegraphs its move** — every
   species fights differently (Reed Pike lunges, Moon Eel zigzags the line
-  slack, Lantern Bass leaps, Brass Carp hauls steady, the Sunspill Koi rolls
-  in surge waves), and the label over the fish names the move. Full tension
+  slack, Lantern Bass leaps, Kelp Snapper dives for the kelp, Violet Catfish
+  sinks deep, the Sunspill Koi rolls in surge waves), and the label over the
+  fish names the move. Fourteen species live in the lake; the catch log keeps
+  a **species ledger** (found / 14) and stamps every first-of-species catch
+  ★ NEW SPECIES. Full tension
   snaps the line; too much slack shakes the hook loose. You land the fish
   by reeling its distance down to the pier — heavier fish pull harder and
   come in slower, and a tired fish stops surging. Land it and the
@@ -49,10 +53,10 @@ before the sun goes down.
   Lv1 (60/50/45) and maxing every line takes 460 coins of earnings.
   Once the lantern is lit,
   golden-hour and dusk fish bite faster, lantern species (Lantern Bass,
-  Moon Eel, the Koi) favour your water, and the pier lanterns blaze with a
+  Moon Eel, Ghost Minnow, Violet Catfish, the Koi) favour your water, and the pier lanterns blaze with a
   ring of light on the surface.
 
-Keys: `1/2/3` spot · `Q/W/E` bait · `B` shop · `P` pause · `M` mute ·
+Keys: `1/2/3/4` spot · `Q/W/E` bait · `B` shop · `P` pause · `M` mute ·
 `V` screen-shake strength · `R` new day.
 
 ## Run locally

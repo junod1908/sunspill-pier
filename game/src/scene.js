@@ -144,6 +144,20 @@ export function drawSkyAndWater(ctx, state, phase) {
       rr(ctx, rx + sway * 1.6 - 5, WORLD.waterY - 96, 10, 30, 5); ctx.fill();
     }
   }
+  // kelp strands at Kelp Shelf: tall green ribbons under the surface
+  const kelpX = spotById('kelp').x;
+  ctx.lineWidth = 7;
+  for (let i = -3; i <= 3; i++) {
+    const kx = kelpX + i * 22 + Math.sin(i * 2.9) * 6;
+    const sway = Math.sin(state.time * 1.3 + i * 1.7) * 9;
+    ctx.strokeStyle = i % 2 ? '#1f8a5a' : '#35b06a';
+    ctx.beginPath();
+    ctx.moveTo(kx, WORLD.waterY + 150);
+    ctx.quadraticCurveTo(kx + sway, WORLD.waterY + 70, kx - sway, WORLD.waterY + 12);
+    ctx.stroke();
+    ctx.fillStyle = '#57c46a';
+    ctx.beginPath(); ctx.ellipse(kx - sway, WORLD.waterY + 16, 12, 6, 0.5, 0, Math.PI * 2); ctx.fill();
+  }
   // deep buoy
   const buoyX = spotById('deep').x;
   const bob = Math.sin(state.time * 2.2) * 4;

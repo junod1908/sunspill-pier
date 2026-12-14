@@ -65,9 +65,10 @@ export function landCatch(state, juice, audio) {
   state.coins += h.value;
   state.dayWorth += h.value;
   state.catches += 1;
+  const isNewSpecies = !state.log.some((e) => e.speciesId === h.species.id);
   state.log.push({ speciesId: h.species.id, name: h.species.name, weightKg: h.weightKg, value: h.value });
   if (h.species.id === WORLD.goalSpeciesId) state.goalKoiCaught = true;
-  state.lastCatch = { species: h.species, weightKg: h.weightKg, value: h.value };
+  state.lastCatch = { species: h.species, weightKg: h.weightKg, value: h.value, isNewSpecies };
   state.mode = 'caught';
   state.caughtTimer = 3.4;
   // large tier: the catch must land with visible weight
@@ -127,8 +128,8 @@ export function updateFight(state, juice, audio, held, dt) {
       // a tired fish (stamina low, then exhausted) comes in faster.
       const weightDrag = 0.72 + h.weightKg * 0.22;
       const tired = h.stamina <= 0 ? 2.1 : h.stamina < 0.35 ? 1.45 : 1;
-      h.distance -= dt * (0.17 + state.rodLevel * 0.025) * tired / weightDrag;
-      h.stamina -= dt * 0.1 / (0.8 + h.weightKg * 0.12);
+      h.distance -= dt * (0.34 + state.rodLevel * 0.03) * tired / weightDrag; // tuned: koi ~18s smart, mash still snaps
+      h.stamina -= dt * 0.2 / (0.8 + h.weightKg * 0.12);
     } else if (h.tension < 0.16) {
       h.distance -= dt * 0.04;
     }
@@ -136,7 +137,7 @@ export function updateFight(state, juice, audio, held, dt) {
     if (state.reelTickTimer <= 0) { state.reelTickTimer = 0.09; audio.reelTick(); }
   } else {
     h.tension -= dt * (0.55 + pers.slackDrift); // zigzag fish shake slack loose
-    h.distance += dt * (h.surge > 0 ? 0.075 : 0.028);
+    h.distance += dt * (h.surge > 0 ? 0.06 : 0.02);
     if (h.tension > 0.16 && h.tension < 0.74) h.stamina -= dt * 0.05;
   }
   h.tension = clamp(h.tension, 0, 1.15);

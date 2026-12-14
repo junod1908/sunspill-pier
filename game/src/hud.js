@@ -2,7 +2,7 @@
 // coins), the right-hand catch log, bottom spot/bait cards and the
 // one-line control prompt. Key numbers stay big enough for a thumbnail.
 
-import { WORLD, SPOTS, BAITS, speciesById } from './config.js';
+import { WORLD, SPOTS, BAITS, SPECIES, speciesById } from './config.js';
 import { likelySpecies, personalityFor } from './species.js';
 import { phaseOf } from './state.js';
 import { drawFish } from './fish-art.js';
@@ -12,7 +12,7 @@ export function drawTopHud(ctx, state, phase) {
   // Trimmed for thumbnail reading: title, one big GOAL pill, one compact
   // energy+wind group, phase chip with the day bar, big Coins/Caught.
   // No subtitle, no "to dusk" — the chip and bars say it already.
-  card(ctx, 0, -16, WORLD.width, 104, PAPER);
+  card(ctx, 0, -16, WORLD.width, 94, PAPER);
   text(ctx, 'SUNSPILL PIER', 20, 44, 33, INK, 'left', 900);
 
   // goal pill; turns green the moment the coin goal is met, koi or no koi
@@ -44,29 +44,33 @@ export function drawTopHud(ctx, state, phase) {
 export function drawCatchLog(ctx, state) {
   // Four big rows, not six small ones: species icon + name + kg/coins
   // stay legible when the whole frame shrinks to a 300px thumbnail.
-  const x = 1032, y = 96, w = 232, h = 492;
+  const x = 1040, y = 90, w = 224, h = 510;
   card(ctx, x, y, w, h);
   text(ctx, 'CATCH LOG', x + 18, y + 34, 26, INK, 'left', 900);
-  text(ctx, `Worth ${state.dayWorth}c`, x + 18, y + 68, 24, '#c73e54', 'left', 900);
+  text(ctx, `Worth ${state.dayWorth}c`, x + 18, y + 66, 24, '#c73e54', 'left', 900);
+  // species ledger: how many of the lake's species today has shown you
+  const ledger = new Set(state.log.map((e) => e.speciesId)).size;
+  text(ctx, `Ledger ${ledger}/${SPECIES.length} species`, x + 18, y + 94, 19, '#14665a', 'left', 900);
+  bar(ctx, x + 18, y + 104, w - 36, 10, ledger / SPECIES.length, '#2ea88a');
   // mastery chip: goal, then Master Angler, then Pier Legend
   const tier = state.dayWorth >= WORLD.legendCoins ? '★ PIER LEGEND!'
     : state.dayWorth >= WORLD.masterCoins ? '★ MASTER ANGLER!'
     : state.dayWorth >= WORLD.goalCoins ? '★ GOAL MET!' : null;
   if (tier) {
-    card(ctx, x + 16, y + 86, w - 32, 42, '#2ea88a');
-    text(ctx, tier, x + w / 2, y + 108, tier.length > 14 ? 23 : 27, '#ffffff', 'center', 900);
+    card(ctx, x + 16, y + 122, w - 32, 40, '#2ea88a');
+    text(ctx, tier, x + w / 2, y + 143, tier.length > 14 ? 23 : 27, '#ffffff', 'center', 900);
   } else if (state.log.length === 0) {
-    text(ctx, 'No fish yet —', x + 18, y + 108, 20, '#5d7d99', 'left', 800);
-    text(ctx, 'cast away!', x + 18, y + 136, 20, '#5d7d99', 'left', 800);
+    text(ctx, 'No fish yet —', x + 18, y + 140, 20, '#5d7d99', 'left', 800);
+    text(ctx, 'cast away!', x + 18, y + 168, 20, '#5d7d99', 'left', 800);
   }
   const rows = state.log.slice(-4).reverse();
-  const rowStart = y + 168;
+  const rowStart = y + 196;
   rows.forEach((entry, i) => {
-    const ry = rowStart + i * 66;
+    const ry = rowStart + i * 62;
     const sp = speciesById(entry.speciesId);
-    if (sp) drawFish(ctx, sp, x + 42, ry, 54, 1, i * 1.7, false); // species icon
-    text(ctx, entry.name, x + 80, ry - 12, 22, entry.speciesId === 'sunspill-koi' ? '#c73e54' : INK, 'left', 900);
-    text(ctx, `${entry.weightKg.toFixed(1)} kg · +${entry.value}c`, x + 80, ry + 16, 20, '#2f6b3a', 'left', 900);
+    if (sp) drawFish(ctx, sp, x + 40, ry, 50, 1, i * 1.7, false); // species icon
+    text(ctx, entry.name, x + 76, ry - 12, 21, entry.speciesId === 'sunspill-koi' ? '#c73e54' : INK, 'left', 900);
+    text(ctx, `${entry.weightKg.toFixed(1)} kg · +${entry.value}c`, x + 76, ry + 16, 19, '#2f6b3a', 'left', 900);
   });
   const footY = y + h - 84;
   ctx.strokeStyle = 'rgba(18,58,92,0.25)'; ctx.lineWidth = 2;
@@ -82,35 +86,35 @@ export function drawCatchLog(ctx, state) {
 export function drawBottomBar(ctx, state) {
   // No SPOT/BAIT micro-labels: taller cards, two big lines each —
   // name, then hint/stock. Fewer, larger words survive 300px.
-  card(ctx, 0, 602, WORLD.width, 112, PAPER); // border fully on-screen
+  card(ctx, 0, 610, WORLD.width, 104, PAPER); // border fully on-screen
   SPOTS.forEach((spot, i) => {
-    const x = 22 + i * 158, y = 628, w = 150, h = 72;
+    const x = 18 + i * 126, y = 634, w = 118, h = 66;
     const active = state.spotId === spot.id;
     card(ctx, x, y, w, h, active ? '#ffd23e' : '#eef6fb');
     const shortName = spot.id === 'shallows' ? 'Shallows' : spot.name;
-    const shortHint = { shallows: 'eager small fish', reeds: 'pike in reeds', deep: 'big, long cast' }[spot.id];
-    text(ctx, `${spot.key} ${shortName}`, x + w / 2, y + 26, 21, INK, 'center', 900);
-    text(ctx, shortHint, x + w / 2, y + 54, 18, '#41586e', 'center', 800);
+    const shortHint = { shallows: 'small + eager', reeds: 'pike here', kelp: 'snapper here', deep: 'big, long cast' }[spot.id];
+    text(ctx, `${spot.key} ${shortName}`, x + w / 2, y + 24, 19, INK, 'center', 900);
+    text(ctx, shortHint, x + w / 2, y + 50, 15, '#41586e', 'center', 800);
     state.uiButtons.push({ x, y, w, h, action: `spot:${spot.id}` });
   });
   BAITS.forEach((bait, i) => {
-    const x = 512 + i * 150, y = 628, w = 142, h = 72;
+    const x = 532 + i * 126, y = 634, w = 118, h = 66;
     const active = state.baitId === bait.id;
     const stock = state.baitStock[bait.id];
     card(ctx, x, y, w, h, active ? '#b8f2c8' : '#eef6fb');
     ctx.fillStyle = bait.color;
-    ctx.beginPath(); ctx.arc(x + 22, y + 25, 11, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(x + 15, y + 23, 8, 0, Math.PI * 2); ctx.fill();
     ctx.lineWidth = 2.5; ctx.strokeStyle = INK; ctx.stroke();
-    text(ctx, `${bait.key} ${bait.name}`, x + w / 2 + 12, y + 26, 20, INK, 'center', 900);
-    text(ctx, stock > 0 ? `stock ${stock}` : 'OUT — shop!', x + w / 2, y + 55, 19, stock > 0 ? '#2f6b3a' : '#c73e54', 'center', 900);
+    text(ctx, `${bait.key} ${bait.name}`, x + w / 2 + 15, y + 24, 16, INK, 'center', 900);
+    text(ctx, stock > 0 ? `stock ${stock}` : 'OUT — shop!', x + w / 2, y + 50, 17, stock > 0 ? '#2f6b3a' : '#c73e54', 'center', 900);
     state.uiButtons.push({ x, y, w, h, action: `bait:${bait.id}` });
   });
   // affinity, readable: who this spot + bait + light favours right now
   const likely = likelySpecies(state.spotId, phaseOf(state).id, state.baitId, state.lanternLevel);
-  const sx = 972, sy = 628, sw = 286, sh = 72;
-  text(ctx, `Likely: ${likely.name}`, sx + sw / 2, 615, 20, '#c73e54', 'center', 900);
+  const sx = 920, sy = 634, sw = 342, sh = 66;
+  text(ctx, `Likely: ${likely.name}`, sx + sw / 2, 624, 20, '#c73e54', 'center', 900);
   card(ctx, sx, sy, sw, sh, '#c24e0a');
-  text(ctx, 'SHOP (B)', sx + sw / 2, sy + 38, 30, '#ffffff', 'center', 900);
+  text(ctx, 'SHOP (B)', sx + sw / 2, sy + 35, 30, '#ffffff', 'center', 900);
   state.uiButtons.push({ x: sx, y: sy, w: sw, h: sh, action: 'shop' });
 }
 
@@ -123,9 +127,12 @@ function promptFor(state) {
     case 'casting': return 'Cast away…';
     case 'waiting': return 'Watch the bobber… strike when it dives!';
     case 'bite': return 'BITE! Tap SPACE to strike!';
-    case 'fight': return state.hooked && (state.hooked.surgeWarn > 0 || state.hooked.surge > 0)
-      ? `${state.hooked.species.name} ${personalityFor(state.hooked.species).verb} — RELEASE!`
-      : 'HOLD to reel — keep tension in the GREEN';
+    case 'fight': {
+      const h = state.hooked;
+      if (h && h.surge > 0) return `${h.species.name} ${personalityFor(h.species).verb} — RELEASE!`;
+      if (h && h.surgeWarn > 0) return `${h.species.name} gathers itself…`;
+      return 'HOLD to reel — keep tension in the GREEN';
+    }
     case 'caught': return 'Beautiful catch! Tap SPACE to cast again';
     case 'shop': return 'Shop: click an item (or keys 1-7) · B / Esc to close';
     case 'dayEnd': return 'Day over — press R for a new day';
@@ -136,7 +143,7 @@ function promptFor(state) {
 export function drawPrompt(ctx, state) {
   if (state.mode === 'shop' || state.mode === 'dayEnd' || state.mode === 'caught') return; // panel/card explains itself, arc stays clear
   const label = promptFor(state);
-  const urgent = state.mode === 'bite' || (state.mode === 'fight' && state.hooked && (state.hooked.surgeWarn > 0 || state.hooked.surge > 0));
+  const urgent = state.mode === 'bite' || (state.mode === 'fight' && state.hooked && state.hooked.surge > 0);
   const size = state.mode === 'bite' ? 34 : urgent ? 29 : 25;
   ctx.font = `900 ${size}px system-ui, sans-serif`;
   const w = ctx.measureText(label).width + 56;
